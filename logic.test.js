@@ -361,3 +361,208 @@ test('newId: 영어 소문자·숫자 10자, 겹치지 않음', () => {
   assert.equal(ids.size, 2000);
   for (const id of ids) assert.match(id, /^[a-z0-9]{10}$/);
 });
+
+// ── L4 ──
+
+const profiles = [{ id: 'me', 이름: '하늘' }, { id: 'p2', 이름: '바다' }, { id: 'p3', 이름: '목사님' }, { id: 'p4', 이름: '노을' }];
+const log = (때, 누가, 무엇, 탭, 대상id, 이름 = '', 바뀐칸 = '') => ({ 때, 누가, 무엇, 탭, 대상id, 이름, 바뀐칸 });
+const T = s => '2026-12-01T' + s + '+09:00';
+
+test('notices: 내 것은 빼고, 마지막으로 연 때 뒤만 읽지 않음', () => {
+  const data = {
+    프로필: profiles,
+    일정: [ev('e1', '성탄 합창', '2026-12-24')],
+    항목: [todo('t1', '반주자 부탁', '2026-12-20', { 일정id: 'e1' }), todo('t2', '장소 후보 정리', '2026-12-10', { 일정id: 'e1', 끝냄: '2026-12-01' }),
+      todo('t3', '수련회 답사 날짜 확정', '2026-12-03', { 일정id: 'e1' })],
+  };
+  const logs = [
+    log(T('09:00:00'), 'p3', '더함', '항목', 't1', '반주자 부탁'),
+    log(T('10:00:00'), 'p4', '끝냄', '항목', 't2', '장소 후보 정리'),
+    log(T('11:00:00'), 'p2', '고침', '항목', 't3', '수련회 답사 날짜 확정', '기한'),
+    log(T('11:30:00'), 'me', '더함', '항목', 't1', '반주자 부탁'),
+  ];
+  const n = L.notices(data, logs, 'me', T('09:30:00'), '2026-12-01');
+  assert.deepEqual(n.list.map(x => [x.text, x.unread]), [
+    ['바다 님이 "수련회 답사 날짜 확정" 기한을 12월 3일로 바꿨어요', true],
+    ['노을 님이 "장소 후보 정리"를 끝냈어요', true],
+    ['목사님이 성탄 합창에 할 일 "반주자 부탁"을 더했어요', false],
+  ]);
+  assert.deepEqual(n.unread, { change: 2, dday: 0 });
+  assert.equal(n.count, 2);
+  assert.equal(n.list[0].who, 'p2');
+  // 알림 창을 한 번도 안 열었으면 모두 읽지 않음.
+  assert.equal(L.notices(data, logs, 'me', '', '2026-12-01').count, 3);
+});
+
+test('notices: 한 번에 더한 할 일 다섯 줄은 알림 하나', () => {
+  const ids = ['a1', 'a2', 'a3', 'a4', 'a5'];
+  const data = {
+    프로필: profiles,
+    일정: [ev('e1', '겨울 수련회', '2027-02-12')],
+    항목: ids.map(id => todo(id, '할 일 ' + id, '', { 일정id: 'e1' })).concat([todo('c1', '체크', '', { 부모id: 'a1' })]),
+  };
+  const logs = ids.map(id => log(T('10:00:00'), 'p2', '더함', '항목', id));
+  // 다른 때에 하나 더(따로 묶인다).
+  logs.push(log(T('10:05:00'), 'p2', '더함', '항목', 'a1'));
+  const n = L.notices(data, logs, 'me', '', '2026-12-01');
+  assert.deepEqual(n.list.map(x => x.text), [
+    '바다 님이 겨울 수련회에 할 일 "할 일 a1"을 더했어요',
+    '바다 님이 겨울 수련회에 할 일 5개를 더했어요',
+  ]);
+});
+
+test('notices: 행사와 할 일을 함께 더하면 하나, 일정 없는 할 일, 사안 섞임', () => {
+  const data = {
+    프로필: profiles,
+    일정: [ev('e1', '겨울 수련회', '2027-02-12'), mt('m1', '리더회의', '2026-12-06')],
+    항목: [todo('a1', '가', '', { 일정id: 'e1' }), todo('a2', '나', '', { 일정id: 'e1' }), todo('f1', '혼자 하는 일', ''),
+      issue('i1', '예산', 'm1'), issue('i2', '장소', 'm1'), todo('a3', '다', '', { 일정id: 'm1' })],
+  };
+  const logs = [
+    log(T('10:00:00'), 'p2', '더함', '일정', 'e1'), log(T('10:00:00'), 'p2', '더함', '항목', 'a1'), log(T('10:00:00'), 'p2', '더함', '항목', 'a2'),
+    log(T('11:00:00'), 'p4', '더함', '항목', 'f1'),
+    log(T('12:00:00'), 'p3', '더함', '항목', 'i1'), log(T('12:00:00'), 'p3', '더함', '항목', 'i2'), log(T('12:00:00'), 'p3', '더함', '항목', 'a3'),
+    log(T('13:00:00'), 'p2', '더함', '일정', 'm1'),
+  ];
+  assert.deepEqual(L.notices(data, logs, 'me', '', '2026-12-01').list.map(x => x.text), [
+    '바다 님이 회의 "리더회의"를 더했어요',
+    '목사님이 리더회의에 사안 2개, 할 일 1개를 더했어요',
+    '노을 님이 할 일 "혼자 하는 일"을 더했어요',
+    '바다 님이 행사 "겨울 수련회"와 할 일 2개를 더했어요',
+  ]);
+});
+
+test('notices: 회의록 더함·고침·지움, 회의와 회의록을 함께 더하면 하나', () => {
+  const data = {
+    프로필: profiles,
+    일정: [mt('m1', '신리더회의', '2026-11-29'), mt('m2', '리더회의', '2026-11-22')],
+    항목: [issue('i1', '예산', 'm1')],
+    회의록: [{ 회의id: 'm1', 본문: '가', 지움: '' }],
+  };
+  const logs = [
+    // 새 회의록을 쓰며 회의도 함께 만든 저장(사안도 함께 넣음).
+    log(T('09:00:00'), 'me', '더함', '일정', 'm1'),
+    log(T('10:00:00'), 'p2', '더함', '일정', 'm1', '신리더회의'),
+    log(T('10:00:00'), 'p2', '더함', '회의록', 'm1', '신리더회의'),
+    log(T('10:00:00'), 'p2', '더함', '항목', 'i1', '예산'),
+    // 제목과 본문을 함께 고친 저장.
+    log(T('11:00:00'), 'p4', '고침', '일정', 'm1', '신리더회의', '이름'),
+    log(T('11:00:00'), 'p4', '고침', '회의록', 'm1', '신리더회의', '본문'),
+    // 지운 회의록(회의는 남음).
+    log(T('12:00:00'), 'p3', '지움', '회의록', 'm2', '리더회의'),
+    // 회의만 고친 저장은 회의 알림.
+    log(T('13:00:00'), 'p3', '고침', '일정', 'm2', '리더회의', '날짜'),
+  ];
+  assert.deepEqual(L.notices(data, logs, 'me', '', '2026-12-01').list.map(x => x.text), [
+    '목사님이 "리더회의" 날짜를 11월 22일로 바꿨어요',
+    '목사님이 11월 22일 리더회의 회의록을 지웠어요',
+    '노을 님이 11월 29일 신리더회의 회의록을 고쳤어요',
+    '바다 님이 11월 29일 신리더회의 회의록을 올렸어요',
+  ]);
+});
+
+test('notices: 지워진 줄은 기록의 이름으로, 일정 고침·지움', () => {
+  const data = { 프로필: profiles, 일정: [ev('e1', '연말 시상식', '2026-12-27')], 항목: [] };
+  const logs = [
+    log(T('10:00:00'), 'p2', '지움', '항목', 'gone000001', '시상식 상품 사기'),
+    log(T('11:00:00'), 'p2', '고침', '일정', 'e1', '연말 시상식', '장소'),
+    log(T('12:00:00'), 'p2', '지움', '일정', 'gone000002', '성탄 합창'),
+    log(T('13:00:00'), 'zz', '끝냄', '항목', 'gone000003', '답사'),
+  ];
+  assert.deepEqual(L.notices(data, logs, 'me', '', '2026-12-01').list.map(x => x.text), [
+    '누군가가 "답사"를 끝냈어요',
+    '바다 님이 일정 "성탄 합창"을 지웠어요',
+    '바다 님이 행사 "연말 시상식"을 고쳤어요',
+    '바다 님이 "시상식 상품 사기"를 지웠어요',
+  ]);
+});
+
+test('notices: 디데이(7일 안)와 기한 지남은 기록 없이 오늘 셈한다', () => {
+  const data = {
+    프로필: profiles,
+    일정: [ev('e1', '리더 인수인계', '2026-12-06'), ev('e2', '성탄 합창', '2026-12-09'), ev('e3', '연말 시상식', '2026-12-08'),
+      ev('e4', '오늘 행사', '2026-12-01'), ev('e5', '지난 행사', '2026-11-29')],
+    항목: [todo('t1', '1년 세부 일정 받아 오기', '2026-12-06', { 일정id: 'e1' }), todo('t2', '장부·물품 넘겨받기', '2026-12-06', { 일정id: 'e1' }),
+      todo('t3', '행크크 남은 물건 정리', '2026-11-29'), todo('t4', '끝낸 지난 일', '2026-11-20', { 끝냄: '2026-11-21' })],
+  };
+  const n = L.notices(data, [], 'me', '', '2026-12-01');
+  assert.deepEqual(n.list.map(x => [x.kind, x.text]), [
+    ['dday', '오늘 행사가 오늘이에요'],
+    ['dday', '리더 인수인계까지 5일 남았어요. 남은 할 일은 2개예요'],
+    ['dday', '연말 시상식까지 7일 남았어요'],
+    ['late', '"행크크 남은 물건 정리"가 기한을 2일 넘겼어요'],
+  ]);
+  assert.deepEqual(n.unread, { change: 0, dday: 4 });
+  // 오늘 알림 창을 열었으면 읽음. 다음 날이면 다시 읽지 않음(날마다 하나).
+  assert.equal(L.notices(data, [], 'me', T('08:00:00'), '2026-12-01').count, 0);
+  assert.equal(L.notices(data, [], 'me', T('08:00:00'), '2026-12-02').unread.dday, 4);
+});
+
+test('soundFor: 바뀐 일만 notice, 디데이만 dday, 둘 다 dday, 없으면 null', () => {
+  assert.equal(L.soundFor({ change: 2, dday: 0 }), 'notice');
+  assert.equal(L.soundFor({ change: 0, dday: 1 }), 'dday');
+  assert.equal(L.soundFor({ change: 3, dday: 1 }), 'dday');
+  assert.equal(L.soundFor({ change: 0, dday: 0 }), null);
+  // notices와 이어서.
+  const data = { 프로필: profiles, 일정: [ev('e1', '리더 인수인계', '2026-12-06')], 항목: [todo('t1', '가', '', { 일정id: 'e1' })] };
+  const logs = [log(T('10:00:00'), 'p2', '더함', '항목', 't1')];
+  assert.equal(L.soundFor(L.notices(data, logs, 'me', T('11:00:00'), '2026-12-02').unread), 'dday');
+  assert.equal(L.soundFor(L.notices({ ...data, 일정: [] }, logs, 'me', T('09:00:00'), '2026-12-01').unread), 'notice');
+  assert.equal(L.soundFor(L.notices({ ...data, 일정: [] }, logs, 'me', T('11:00:00'), '2026-12-01').unread), null);
+});
+
+test('timeAgo: 방금·분·시간·어제·날짜', () => {
+  const now = new Date(T('12:00:00'));
+  assert.equal(L.timeAgo(T('11:59:30'), now), '방금');
+  assert.equal(L.timeAgo(T('11:15:00'), now), '45분 전');
+  assert.equal(L.timeAgo(T('09:00:00'), now), '3시간 전');
+  assert.equal(L.timeAgo('2026-11-30T23:00:00+09:00', now), '어제');
+  assert.equal(L.timeAgo('2026-11-28T10:00:00+09:00', now), '11월 28일');
+  // 자정을 막 넘긴 때: 20분 전이 어제보다 먼저.
+  assert.equal(L.timeAgo('2026-11-30T23:50:00+09:00', new Date(T('00:10:00'))), '20분 전');
+  assert.equal(L.timeAgo('2026-11-30T21:00:00+09:00', new Date(T('00:10:00'))), '어제');
+});
+
+test('searchMinutes: 다섯 가지 날짜 꼴이 모두 같은 회의록을 찾는다', () => {
+  const data = {
+    일정: [mt('m1', '신리더회의', '2026-11-29'), mt('m2', '리더회의', '2026-12-06'), mt('m3', '수련회 회의', '2025-11-29'), mt('m4', '지운 회의', '2026-11-29', { 지움: 'x' })],
+    회의록: [
+      { 회의id: 'm1', 본문: '겨울 수련회 장소를 정했다.\n\n예산은 다음에.', 지움: '' },
+      { 회의id: 'm2', 본문: '성탄 합창 파트 나누기', 지움: '' },
+      { 회의id: 'm3', 본문: '작년 회의', 지움: '' },
+      { 회의id: 'm4', 본문: '보이면 안 됨', 지움: '' },
+    ],
+  };
+  const ids = q => L.searchMinutes(data, q).map(x => x.mt.id);
+  for (const q of ['11/29', '11.29', '11월 29일', '1129', '261129']) assert.deepEqual(ids(q), ['m1', 'm3'].filter(id => q !== '261129' || id === 'm1'), q);
+  assert.deepEqual(ids('261129'), ['m1']);
+  assert.deepEqual(ids('2026-11-29'), ['m1']);
+  assert.deepEqual(ids('12/06'), ['m2']);
+  assert.deepEqual(ids(''), ['m2', 'm1', 'm3'], '찾는 말이 없으면 모두, 최근 순');
+  assert.deepEqual(ids('겨울수련회'), ['m1'], '띄어쓰기를 가리지 않는다');
+  assert.deepEqual(ids('리더 회의'), ['m2', 'm1']);
+  assert.deepEqual(ids('수련회 12'), [], '글자 섞인 말은 숫자끼리 견주지 않는다');
+  assert.deepEqual(ids('없는말'), []);
+});
+
+test('relatedMinutes: 본문에 행사 이름이 나오는 회의록', () => {
+  const data = {
+    일정: [mt('m1', '신리더회의', '2026-11-29'), mt('m2', '리더회의', '2026-12-06')],
+    회의록: [{ 회의id: 'm1', 본문: '겨울수련회 장소', 지움: '' }, { 회의id: 'm2', 본문: '겨울 수련회 답사, 성탄 합창', 지움: '' }],
+  };
+  assert.deepEqual(L.relatedMinutes(data, '2027 겨울 수련회').map(x => x.mt.id), ['m2', 'm1']);
+  assert.deepEqual(L.relatedMinutes(data, '성탄 합창').map(x => x.mt.id), ['m2']);
+  assert.deepEqual(L.relatedMinutes(data, ''), []);
+});
+
+test('pickVerse: 같은 날 같은 값, 다음 날 다른 값, 해·윤일 넘어도', () => {
+  assert.equal(L.pickVerse('2026-12-01', 32), L.pickVerse('2026-12-01', 32));
+  for (const [a, b] of [['2026-12-01', '2026-12-02'], ['2026-12-31', '2027-01-01'], ['2028-02-28', '2028-02-29'], ['2028-02-29', '2028-03-01']]) {
+    assert.notEqual(L.pickVerse(a, 32), L.pickVerse(b, 32), a);
+  }
+  for (let i = 0; i < 100; i++) {
+    const v = L.pickVerse(L.addDays('2026-12-01', i), 32);
+    assert.ok(v >= 0 && v < 32);
+  }
+  assert.equal(L.pickVerse('2026-12-01', 0), -1);
+});

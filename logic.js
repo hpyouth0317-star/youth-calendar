@@ -303,6 +303,200 @@ function newId() {
   return Array.from(buf, b => abc[b % 36]).join('');
 }
 
+// ── L4. 알림, 회의록 찾기, 말씀 ──────────────────────
+
+// 받침이 있으면 a, 없으면 b('을/를', '이/가', '과/와'). 끝의 따옴표는 건너뛴다("반주자 부탁"을).
+// 숫자는 읽는 소리로(영·일·삼·육·칠·팔은 받침). 그 밖의 글자(영어 등)는 b.
+function josa(word, a, b) {
+  const ch = String(word).replace(/"$/, '').slice(-1);
+  if (/\d/.test(ch)) return '013678'.includes(ch) ? a : b;
+  const c = ch.charCodeAt(0) - 0xAC00;
+  return c >= 0 && c <= 11171 && c % 28 ? a : b;
+}
+const quote = s => '"' + s + '"';
+
+// 알림 목록(설계서 9절). logs는 기록 탭 줄, me는 내 프로필id, seenAt은 알림 창을 마지막으로 연 때.
+// 돌려주는 것: { list: [{ kind, who, at, text, unread }], unread: { change, dday }, count }
+// kind는 change(사람이 바꾼 일) · dday(행사 7일 안) · late(기한 지남). dday·late의 at은 오늘 0시이고
+// 화면에는 "오늘 아침"으로 적는다. change의 때 표시는 timeAgo로.
+function notices(data, logs, me, seenAt, today) {
+  const seen = seenAt ? new Date(seenAt).getTime() : -Infinity;
+  const profs = data.프로필 || [], sched = data.일정 || [], items = data.항목 || [];
+  const findS = id => sched.find(r => r.id === id);
+  const findI = id => items.find(r => r.id === id);
+  const subj = id => {
+    const p = profs.find(r => r.id === id);
+    if (!p) return '누군가가';
+    return /님$/.test(p.이름) ? p.이름 + '이' : p.이름 + ' 님이';
+  };
+  const out = [];
+  const push = (kind, who, at, text) => out.push({ kind, who, at, text, unread: new Date(at).getTime() > seen });
+
+  // 내가 바꾼 일은 뺀다.
+  let rows = (logs || []).filter(l => l.누가 && l.누가 !== me);
+  // 한 번의 저장(같은 사람·같은 때)에서 회의록이 바뀌었으면 그 회의 일정 줄은 따로 알리지 않는다.
+  const saveKey = l => l.누가 + '|' + l.때;
+  const minuteOf = new Set(rows.filter(l => l.탭 === '회의록').map(l => saveKey(l) + '|' + l.대상id));
+  rows = rows.filter(l => !(l.탭 === '일정' && minuteOf.has(saveKey(l) + '|' + l.대상id)));
+
+  const minuteName = id => {
+    const m = findS(id);
+    return m ? (m.날짜 ? fmtMD(m.날짜) + ' ' : '') + m.이름 : '';
+  };
+  const itemKind = it => (it && it.종류 === '사안' ? '사안' : '할 일');
+
+  // 더함: 같은 저장에서 같은 일정에 딸려 더한 줄들을 하나로 묶는다.
+  const groups = new Map();
+  for (const l of rows.filter(r => r.무엇 === '더함')) {
+    const anchor = l.탭 === '항목' ? ((findI(l.대상id) || {}).일정id || '') : l.대상id;
+    const k = saveKey(l) + '|' + anchor;
+    if (!groups.has(k)) groups.set(k, { l, anchor, minute: null, sched: null, items: [] });
+    const g = groups.get(k);
+    if (l.탭 === '회의록') g.minute = l;
+    else if (l.탭 === '일정') g.sched = l;
+    else g.items.push(l);
+  }
+  for (const g of groups.values()) {
+    const who = subj(g.l.누가);
+    let text;
+    if (g.minute) {
+      // 회의록과 함께 더한 회의·사안·할 일은 회의록 알림 하나로 갈음한다.
+      text = who + ' ' + (minuteName(g.minute.대상id) || g.minute.이름) + ' 회의록을 올렸어요';
+    } else {
+      const counts = {};
+      g.items.forEach(l => { const k = itemKind(findI(l.대상id)); counts[k] = (counts[k] || 0) + 1; });
+      const parts = Object.entries(counts).map(([k, n]) => k + ' ' + n + '개').join(', ');
+      if (g.sched) {
+        const s = findS(g.sched.대상id);
+        const name = quote((s && s.이름) || g.sched.이름);
+        const kind = (s && s.종류) || '일정';
+        text = who + ' ' + kind + ' ' + name + (parts ? josa(name, '과', '와') + ' ' + parts + '를' : josa(name, '을', '를')) + ' 더했어요';
+      } else {
+        const ev = findS(g.anchor);
+        const pre = ev ? ev.이름 + '에 ' : '';
+        if (g.items.length === 1) {
+          const it = findI(g.items[0].대상id);
+          const name = quote((it && it.내용) || g.items[0].이름);
+          text = who + ' ' + pre + itemKind(it) + ' ' + name + josa(name, '을', '를') + ' 더했어요';
+        } else {
+          text = who + ' ' + pre + parts + '를 더했어요';
+        }
+      }
+    }
+    push('change', g.l.누가, g.l.때, text);
+  }
+
+  // 고침·끝냄·지움은 줄마다 하나.
+  const verb = { 고침: '고쳤어요', 끝냄: '끝냈어요', 지움: '지웠어요' };
+  for (const l of rows.filter(r => verb[r.무엇])) {
+    const who = subj(l.누가);
+    const changed = (l.바뀐칸 || '').split(',').map(s => s.trim());
+    let text;
+    if (l.탭 === '회의록') {
+      text = who + ' ' + (minuteName(l.대상id) || l.이름) + ' 회의록을 ' + verb[l.무엇];
+    } else if (l.탭 === '일정') {
+      const s = findS(l.대상id);
+      const name = quote((s && s.이름) || l.이름);
+      if (l.무엇 === '고침' && changed.includes('날짜') && s && s.날짜) {
+        text = who + ' ' + name + ' 날짜를 ' + fmtMD(s.날짜) + '로 바꿨어요';
+      } else {
+        text = who + ' ' + ((s && s.종류) || '일정') + ' ' + name + josa(name, '을', '를') + ' ' + verb[l.무엇];
+      }
+    } else {
+      const it = findI(l.대상id);
+      const name = quote((it && it.내용) || l.이름);
+      if (l.무엇 === '고침' && changed.includes('기한') && it && it.기한) {
+        text = who + ' ' + name + ' 기한을 ' + fmtMD(it.기한) + '로 바꿨어요';
+      } else {
+        text = who + ' ' + name + josa(name, '을', '를') + ' ' + verb[l.무엇];
+      }
+    }
+    push('change', l.누가, l.때, text);
+  }
+
+  // 디데이·기한 지남은 기록 없이 오늘 셈한다. 때는 "오늘 아침"(오늘 0시).
+  const d = alive(data);
+  const morning = today + 'T00:00:00+09:00';
+  const todos = d.항목.filter(isTodo);
+  d.일정.filter(r => r.종류 === '행사' && r.날짜).sort(byDate).forEach(r => {
+    const n = diffDays(today, r.날짜);
+    if (n < 0 || n > 7) return;
+    const left = todos.filter(t => t.일정id === r.id && !t.끝냄).length;
+    const head = n === 0 ? r.이름 + josa(r.이름, '이', '가') + ' 오늘이에요' : r.이름 + '까지 ' + n + '일 남았어요';
+    push('dday', '', morning, head + (left ? '. 남은 할 일은 ' + left + '개예요' : ''));
+  });
+  todos.filter(t => !t.끝냄 && t.기한 && t.기한 < today).sort(byDue).forEach(t => {
+    const name = quote(t.내용);
+    push('late', '', morning, name + josa(name, '이', '가') + ' 기한을 ' + diffDays(t.기한, today) + '일 넘겼어요');
+  });
+
+  // 최근 것이 위. 같은 때끼리는 넣은 차례 그대로(정렬은 흔들리지 않는다).
+  const list = out.sort((a, b) => new Date(b.at) - new Date(a.at));
+  const unread = {
+    change: list.filter(n => n.unread && n.kind === 'change').length,
+    dday: list.filter(n => n.unread && n.kind !== 'change').length,
+  };
+  return { list, unread, count: unread.change + unread.dday };
+}
+
+// 알림음 고르기(설계서 8절). 디데이·기한이 하나라도 있으면 dday, 바뀐 일만 있으면 notice, 없으면 null.
+function soundFor(unread) {
+  return unread.dday ? 'dday' : unread.change ? 'notice' : null;
+}
+
+// 알림의 때 표시: 방금 · n분 전 · n시간 전 · 어제 · 11월 28일.
+function timeAgo(at, now = new Date()) {
+  const t = new Date(at).getTime();
+  const min = Math.floor((now.getTime() - t) / 6e4);
+  if (min < 1) return '방금';
+  if (min < 60) return min + '분 전';
+  const day = todayYmd(new Date(t)), today = todayYmd(now);
+  if (day === today) return Math.floor(min / 60) + '시간 전';
+  if (day === addDays(today, -1)) return '어제';
+  return fmtMD(day);
+}
+
+// 회의록과 그 회의를 짝지어 최근 회의 순으로. [{ row: 회의록 줄, mt: 회의 줄 }]
+function minuteRows(d) {
+  return d.회의록
+    .map(row => ({ row, mt: d.일정.find(s => s.id === row.회의id) }))
+    .sort((a, b) => byDate(b.mt, a.mt));
+}
+
+// 회의록 찾기(설계서 7절 ⑥). 제목·본문·날짜. 띄어쓰기와 대소문자는 가리지 않는다.
+// 날짜는 11/29, 11.29, 11월 29일, 1129, 261129, 2026-11-29를 모두 같은 날로 읽는다.
+function searchMinutes(data, q) {
+  const rows = minuteRows(alive(data));
+  const qs = String(q || '').toLowerCase().replace(/\s+/g, '');
+  if (!qs) return rows;
+  // 숫자와 날짜 글자만으로 된 말일 때만 숫자끼리 견준다. '수련회 12'가 12월 회의록을 다 부르지 않게.
+  const qd = /^[\d./\-년월일]+$/.test(qs) ? qs.replace(/\D/g, '') : '';
+  return rows.filter(({ row, mt }) => {
+    let words = '', keys = [];
+    if (mt.날짜) {
+      const [y, m, dd] = mt.날짜.split('-'), mn = Number(m), dn = Number(dd);
+      words = y + '년' + mn + '월' + dn + '일|' + mn + '/' + dn + '|' + mn + '.' + dn + '|' + mt.날짜;
+      keys = [y + m + dd, y.slice(2) + m + dd, m + dd, String(mn) + dn];
+    }
+    const hay = (mt.이름 + '|' + row.본문 + '|' + words).toLowerCase().replace(/\s+/g, '');
+    return hay.includes(qs) || (qd.length >= 2 && keys.some(k => k.includes(qd)));
+  });
+}
+
+// 행사 상세의 관련 회의록: 본문에 행사 이름이 나오는 회의록(설계서 18절 짐작 2).
+// 띄어쓰기와 숫자는 빼고 견준다. '2027 겨울 수련회'는 본문의 '겨울수련회'와 맞는다.
+function relatedMinutes(data, eventName) {
+  const key = nameKey(eventName);
+  if (!key) return [];
+  return minuteRows(alive(data)).filter(({ row }) => nameKey(row.본문).includes(key));
+}
+
+// 오늘의 말씀: 날짜로 하나를 고른다(0부터 count−1까지의 차례). 같은 날엔 다섯 명이 같은 구절,
+// 다음 날엔 다음 구절이다. 말씀이 없으면 -1.
+function pickVerse(today, count) {
+  return count > 0 ? diffDays('1970-01-01', today) % count : -1;
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -310,5 +504,6 @@ if (typeof module !== 'undefined') {
     fmtMD, fmtDay, fmtRange, fmtLong, fmtTime, dueLabel,
     alive, homeSections, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
+    notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse,
   };
 }
