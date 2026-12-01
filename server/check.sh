@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# 시험용 서버에 curl을 보내 보는 시험 (계획 S1 "확인").
+# 시험용 서버에 curl을 보내 보는 시험 (계획 S1·S3~S6 "확인").
 # 웹앱 주소와 넣기 열쇠는 저장소 밖의 설정 파일에서 읽는다. 저장소에는 주소도 열쇠도 없다.
-# 진짜 시트에 대고 돌리지 않는다. 돌릴 때마다 시험 프로필이 하나 생긴다.
+# 진짜 시트에 대고 돌리지 않는다.
+#
+# 되풀이해서 돌려도 프로필이 늘지 않게, 시험 프로필 둘(가: 여러 시험용, 나: 잠금 시험용)을
+# 처음 한 번만 만들고 그 id·비밀번호·열쇠를 저장소 밖 상태 파일에 적어 두고 다시 쓴다.
+# 시험 프로필 이름은 "시험-숫자4개"다. 다 쓰면 시트에서 그 줄의 '지움' 칸에 시각을 적는다.
+#
+#   YC_WAIT=1 ./check.sh   잠금이 5분 뒤 풀리는지까지 기다려 본다(5분 넘게 걸린다).
 set -u
 
 CFG="${YC_TEST_CONFIG:-$HOME/.config/youth-calendar/test.json}"
+STATE="${YC_CHECK_STATE:-$HOME/.config/youth-calendar/check-state.sh}"
 [ -f "$CFG" ] || { echo "설정 파일이 없어요: $CFG"; exit 1; }
 
 # JSON 한 값을 꺼낸다. 이 PC에 이미 있는 node를 쓴다(jq를 따로 깔지 않으려고).
@@ -21,48 +28,153 @@ INGEST=$(jget 'o.ingestKey' < "$CFG")
 # 서버(UTF-8)에서 글자가 깨진다. 파이프로 넘기면 스크립트의 UTF-8 바이트가 그대로 간다.
 call() { printf '%s' "$1" | curl -sSL -H 'Content-Type: text/plain; charset=utf-8' --data-binary @- "$URL"; }
 
-fails=0
+fails=0; passes=0
 check() { # 받은 값, 바라는 값, 설명
-  if [ "$1" = "$2" ]; then echo "통과: $3"; else echo "실패: $3 (받은 값: '$1')"; fails=$((fails + 1)); fi
+  if [ "$1" = "$2" ]; then echo "통과: $3"; passes=$((passes + 1))
+  else echo "실패: $3 (받은 값: '$1')"; fails=$((fails + 1)); fi
+}
+notes=()
+
+# ── 시험 프로필 준비 ─────────────────────────────────
+# 상태 파일: A_ID, A_PIN, A_KEY, A_NAME, B_… (bash로 읽는다)
+A_ID=; A_PIN=; A_KEY=; A_NAME=; B_ID=; B_PIN=; B_KEY=; B_NAME=
+[ -f "$STATE" ] && . "$STATE"
+save_state() {
+  mkdir -p "$(dirname "$STATE")"
+  printf "A_ID='%s'\nA_PIN='%s'\nA_KEY='%s'\nA_NAME='%s'\nB_ID='%s'\nB_PIN='%s'\nB_KEY='%s'\nB_NAME='%s'\n" \
+    "$A_ID" "$A_PIN" "$A_KEY" "$A_NAME" "$B_ID" "$B_PIN" "$B_KEY" "$B_NAME" > "$STATE"
 }
 
-PIN=$(printf '%04d' $((RANDOM % 10000)))
+PROFILES=$(call '{"action":"profiles"}')
+# 프로필 하나를 확인하거나 새로 만든다. 인자: A 또는 B
+ensure() {
+  local P=$1 id pin key name r hp
+  eval "id=\$${P}_ID pin=\$${P}_PIN key=\$${P}_KEY name=\$${P}_NAME"
+  if [ -n "$id" ]; then
+    r=$(call '{"action":"load","key":"'"$key"'"}')
+    [ "$(echo "$r" | jget 'o.ok')" = "true" ] && return 0
+    hp=$(echo "$PROFILES" | jget "(o.profiles.find(p=>p.id==='$id')||{}).hasPin")
+    if [ "$hp" = "false" ]; then
+      # 관리자가 시트에서 비밀번호 칸을 비웠다. 계획 S3 "다 된 기준" 2번을 여기서 본다.
+      echo "── 비밀번호 다시 정하기 ($name)"
+      check "$(echo "$r" | jget 'o.error')" "auth" "비밀번호 칸을 비운 프로필의 옛 열쇠는 auth"
+      pin=$(printf '%04d' $((RANDOM % 10000)))
+      r=$(call '{"action":"enter","id":"'"$id"'","pin":"'"$pin"'"}')
+      check "$(echo "$r" | jget 'o.ok')" "true" "빈 비밀번호 프로필의 enter가 새 비밀번호를 정한다"
+      local old=$key; key=$(echo "$r" | jget 'o.key')
+      check "$(call '{"action":"load","key":"'"$old"'"}' | jget 'o.error')" "auth" "새로 정한 뒤에도 옛 열쇠는 auth"
+      check "$(call '{"action":"load","key":"'"$key"'"}' | jget 'o.ok')" "true" "새 열쇠로 load"
+      check "$(call '{"action":"enter","id":"'"$id"'","pin":"'"$pin"'"}' | jget 'o.key')" "$key" "새 비밀번호로 enter"
+      eval "${P}_PIN=\$pin ${P}_KEY=\$key"; save_state
+      PROFILES=$(call '{"action":"profiles"}'); return 0
+    fi
+    echo "  (시험 프로필 $name 을 쓸 수 없어 새로 만들어요: 지웠거나 시트가 바뀜)"
+  fi
+  pin=$(printf '%04d' $((RANDOM % 10000)))
+  for _ in 1 2 3; do
+    name="시험-$(printf '%04d' $((RANDOM % 10000)))"
+    r=$(call '{"action":"addProfile","name":"'"$name"'","pin":"'"$pin"'","photo":"a1"}')
+    [ "$(echo "$r" | jget 'o.error')" = "same" ] || break
+  done
+  if [ "$(echo "$r" | jget 'o.ok')" != "true" ]; then
+    echo "시험 프로필을 만들지 못했어요: $r"; exit 1
+  fi
+  id=$(echo "$r" | jget 'o.id'); key=$(echo "$r" | jget 'o.key')
+  check "$(echo "$key" | grep -c "^$id\.")" "1" "새 프로필의 기기 열쇠가 '프로필id.' 꼴"
+  eval "${P}_ID=\$id ${P}_PIN=\$pin ${P}_KEY=\$key ${P}_NAME=\$name"; save_state
+  PROFILES=$(call '{"action":"profiles"}')
+}
 
-echo "── 1. addProfile: 프로필이 생기고, 비밀번호가 그대로 실리지 않는다"
-R=$(call '{"action":"addProfile","name":"하늘","pin":"'"$PIN"'"}')
-check "$(echo "$R" | jget 'o.ok')" "true" "addProfile이 ok"
-ID=$(echo "$R" | jget 'o.id')
-KEY=$(echo "$R" | jget 'o.key')
-check "$(echo "$KEY" | grep -c "^$ID\.")" "1" "기기 열쇠가 '프로필id.' 꼴"
-R=$(call '{"action":"profiles"}')
-check "$(echo "$R" | jget "o.profiles.some(p=>p.id==='$ID' && p.hasPin===true && !('비밀번호' in p))")" "true" \
-  "profiles에 새 프로필이 있고 비밀번호 칸은 없다"
+echo "── 0. 시험 프로필 준비"
+ensure A
+ensure B
+check "$(echo "$PROFILES" | jget "o.profiles.some(p=>p.id==='$A_ID' && p.hasPin===true && !('비밀번호' in p))")" "true" \
+  "profiles에 시험 프로필이 있고 비밀번호 칸은 없다"
 
-echo "── 2. load: 받은 열쇠는 ok, 열쇠 없음·한 글자 바꾼 열쇠는 auth"
-R=$(call '{"action":"load","key":"'"$KEY"'"}')
+# ── S1·S5 load ───────────────────────────────────────
+echo "── 1. load: 받은 열쇠는 ok, 열쇠 없음·한 글자 바꾼 열쇠는 auth"
+R=$(call '{"action":"load","key":"'"$A_KEY"'"}')
 check "$(echo "$R" | jget 'o.ok')" "true" "기기 열쇠로 load"
-check "$(echo "$R" | jget "o.me")" "$ID" "load의 me가 그 프로필"
+check "$(echo "$R" | jget "o.me")" "$A_ID" "load의 me가 그 프로필"
 check "$(echo "$R" | jget "Object.keys(o.tabs).join(',')")" "일정,항목,프로필,기록,회의록,말씀" "여섯 탭이 온다"
 check "$(echo "$R" | jget "o.tabs['프로필'].some(p=>'비밀번호' in p)")" "false" "load에 비밀번호 칸이 없다"
-R=$(call '{"action":"load"}')
-check "$(echo "$R" | jget 'o.error')" "auth" "열쇠 없이 load"
+check "$(call '{"action":"load"}' | jget 'o.error')" "auth" "열쇠 없이 load"
 # 마지막 글자를 다른 16진 글자로 바꾼다.
-LAST=${KEY: -1}; [ "$LAST" = "0" ] && NEW=1 || NEW=0
-BAD="${KEY%?}$NEW"
-R=$(call '{"action":"load","key":"'"$BAD"'"}')
-check "$(echo "$R" | jget 'o.error')" "auth" "한 글자 바꾼 열쇠로 load"
+LAST=${A_KEY: -1}; [ "$LAST" = "0" ] && NEW=1 || NEW=0
+check "$(call '{"action":"load","key":"'"${A_KEY%?}$NEW"'"}' | jget 'o.error')" "auth" "한 글자 바꾼 열쇠로 load"
 if [ -n "$INGEST" ]; then
-  R=$(call '{"action":"load","key":"'"$INGEST"'"}')
-  check "$(echo "$R" | jget 'o.ok')" "true" "넣기 열쇠로 load"
+  check "$(call '{"action":"load","key":"'"$INGEST"'"}' | jget 'o.ok')" "true" "넣기 열쇠로 load"
 fi
 
-echo "── 3. enter: 맞는 비밀번호면 같은 기기 열쇠"
-R=$(call '{"action":"enter","id":"'"$ID"'","pin":"'"$PIN"'"}')
-check "$(echo "$R" | jget 'o.key')" "$KEY" "enter가 같은 열쇠를 준다"
-WRONG=$(printf '%04d' $(( (10#$PIN + 1) % 10000 )))
-R=$(call '{"action":"enter","id":"'"$ID"'","pin":"'"$WRONG"'"}')
-check "$(echo "$R" | jget 'o.error')" "wrong" "틀린 비밀번호는 wrong"
+# ── S3 인증 ──────────────────────────────────────────
+echo "── 2. addProfile 검사 (모두 거절이라 줄이 늘지 않는다)"
+P4=1234
+check "$(call '{"action":"addProfile","name":"  ","pin":"'$P4'"}' | jget 'o.error')" "name" "빈 이름"
+check "$(call '{"action":"addProfile","name":"아홉글자이름입니다","pin":"'$P4'"}' | jget 'o.error')" "name" "9자 이름"
+check "$(call '{"action":"addProfile","name":" '"$A_NAME"' ","pin":"'$P4'"}' | jget 'o.error')" "same" "살아 있는 프로필과 같은 이름(앞뒤 빈칸 뗀 뒤)"
+check "$(call '{"action":"addProfile","name":"시험-새","pin":"12a4"}' | jget 'o.error')" "pin" "숫자 4자리가 아닌 비밀번호"
+check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'","photo":"a9"}' | jget 'o.error')" "photo" "없는 동물 번호"
+BIG=$(node -e "process.stdout.write('data:image/jpeg;base64,'+'A'.repeat(45001-23))")
+check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'","photo":"'"$BIG"'"}' | jget 'o.error')" "photo" "4만 5천 자를 넘는 사진"
+LIVE=$(echo "$PROFILES" | jget 'o.profiles.length')
+if [ "$LIVE" -ge 12 ]; then
+  check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'"}' | jget 'o.error')" "full" "프로필 12개면 더 만들지 않는다"
+else
+  notes+=("12개 상한: 살아 있는 프로필이 ${LIVE}개라 건너뜀(12개일 때 'full'을 본다)")
+fi
+
+echo "── 3. enter: 맞으면 같은 열쇠, 틀리면 wrong과 남은 횟수"
+check "$(call '{"action":"enter","id":"'"$A_ID"'","pin":"'"$A_PIN"'"}' | jget 'o.key')" "$A_KEY" "enter가 같은 열쇠를 준다"
+WRONG=$(printf '%04d' $(( (10#$A_PIN + 1) % 10000 )))
+R=$(call '{"action":"enter","id":"'"$A_ID"'","pin":"'"$WRONG"'"}')
+check "$(echo "$R" | jget 'o.error+","+o.left')" "wrong,4" "틀린 비밀번호는 wrong, 남은 4번"
+check "$(call '{"action":"enter","id":"'"$A_ID"'","pin":"'"$A_PIN"'"}' | jget 'o.ok')" "true" "맞히면 다시 들어온다(횟수 지움)"
+check "$(call '{"action":"enter","id":"nosuchid00","pin":"'$P4'"}' | jget 'o.error')" "wrong" "없는 프로필id"
+
+echo "── 4. 5번 틀리면 5분 막기 ($B_NAME)"
+BWRONG=$(printf '%04d' $(( (10#$B_PIN + 1) % 10000 )))
+R=$(call '{"action":"enter","id":"'"$B_ID"'","pin":"'"$B_PIN"'"}')
+if [ "$(echo "$R" | jget 'o.error')" = "locked" ]; then
+  # 직전 실행의 잠금이 아직 남았다. 잠긴 동안 맞는 비밀번호도 막히는지만 본다.
+  check "$(echo "$R" | jget '!!o.until')" "true" "잠긴 동안 맞는 비밀번호도 locked, 풀리는 때가 온다"
+  notes+=("잠금 세기: 직전 실행의 잠금이 남아 1~5번 세기는 건너뜀")
+else
+  check "$(echo "$R" | jget 'o.ok')" "true" "잠금 시험 전 맞는 비밀번호로 들어온다"
+  for n in 4 3 2 1; do
+    check "$(call '{"action":"enter","id":"'"$B_ID"'","pin":"'"$BWRONG"'"}' | jget 'o.error+","+o.left')" "wrong,$n" "틀림 — 남은 $n번"
+  done
+  check "$(call '{"action":"enter","id":"'"$B_ID"'","pin":"'"$BWRONG"'"}' | jget 'o.error')" "locked" "5번째 틀리면 locked"
+  R=$(call '{"action":"enter","id":"'"$B_ID"'","pin":"'"$B_PIN"'"}')
+  check "$(echo "$R" | jget 'o.error')" "locked" "6번째는 맞아도 locked"
+fi
+UNTIL=$(echo "$R" | jget 'o.until')
+check "$(echo "$UNTIL" | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+09:00$')" "1" "풀리는 때가 서울 시각 꼴"
+check "$(call '{"action":"load","key":"'"$B_KEY"'"}' | jget 'o.ok')" "true" "잠겨도 이미 받은 기기 열쇠는 그대로 쓴다"
+if [ "${YC_WAIT:-}" = "1" ]; then
+  WAIT=$(node -e "process.stdout.write(String(Math.max(0,Math.ceil((new Date(process.argv[1])-Date.now())/1000))+5))" "$UNTIL")
+  echo "  잠금이 풀리기를 ${WAIT}초 기다려요"
+  sleep "$WAIT"
+  check "$(call '{"action":"enter","id":"'"$B_ID"'","pin":"'"$B_PIN"'"}' | jget 'o.ok')" "true" "5분 뒤 잠금이 풀린다"
+else
+  notes+=("5분 뒤 풀림: YC_WAIT=1 로 돌리면 기다려 본다")
+fi
+
+echo "── 5. saveProfile: 자기 이름·사진만"
+check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","id":"'"$B_ID"'","name":"시험-남"}' | jget 'o.error')" "denied" "남의 프로필id로 saveProfile"
+check "$(call '{"action":"profiles"}' | jget "o.profiles.find(p=>p.id==='$B_ID').이름")" "$B_NAME" "남의 프로필 이름이 그대로"
+check "$(call '{"action":"saveProfile","name":"시험-남"}' | jget 'o.error')" "auth" "열쇠 없이 saveProfile"
+[ -n "$INGEST" ] && check "$(call '{"action":"saveProfile","key":"'"$INGEST"'","name":"시험-남"}' | jget 'o.error')" "denied" "넣기 열쇠로 saveProfile"
+check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","name":"'"$B_NAME"'"}' | jget 'o.error')" "same" "다른 프로필과 같은 이름으로 바꾸기"
+check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","name":"아홉글자이름입니다"}' | jget 'o.error')" "name" "9자 이름으로 바꾸기"
+check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","id":"'"$A_ID"'","name":"'"$A_NAME"'"}' | jget 'o.ok')" "true" "자기 이름 다시 저장"
+# 설계서 18절 사실 확인 6번: 4만 자 안팎의 사진 글자가 시트 칸 하나에 들어가는가.
+PHOTO=$(node -e "process.stdout.write('data:image/jpeg;base64,'+'A'.repeat(40000-23))")
+check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","photo":"'"$PHOTO"'"}' | jget 'o.ok')" "true" "4만 자 사진 저장"
+check "$(call '{"action":"profiles"}' | jget "o.profiles.find(p=>p.id==='$A_ID').사진.length")" "40000" "시트 칸에 4만 자가 그대로 들어갔다"
+check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","photo":"a1"}' | jget 'o.ok')" "true" "사진을 동물로 되돌림"
 
 echo
-echo "시트 '프로필' 탭을 열어 새 줄의 '비밀번호' 칸이 64자 16진 글자(숫자 $PIN 아님)인지 눈으로 보세요."
+for n in "${notes[@]}"; do echo "참고: $n"; done
+echo "참고: 비밀번호 다시 정하기는 시트 '프로필' 탭에서 $A_NAME 줄의 '비밀번호' 칸을 비우고 다시 돌리면 본다."
+echo "통과 $passes개"
 [ "$fails" -eq 0 ] && echo "모두 통과" || { echo "실패 $fails개"; exit 1; }

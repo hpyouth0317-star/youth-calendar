@@ -33,7 +33,13 @@ function setup() {
   }
 }
 
-const HANDLERS = { profiles: profiles_, addProfile: addProfile_, enter: enter_, load: load_ };
+const HANDLERS = {
+  profiles: profiles_, addProfile: addProfile_, enter: enter_, load: load_, saveProfile: saveProfile_,
+};
+
+const MAX_PROFILES = 12;   // 링크를 아는 사람이 마구 만드는 일을 막는 값싼 둑(설계서 4절)
+const MAX_TRIES = 5;       // 5번 틀리면
+const LOCK_SECONDS = 300;  // 5분 막는다
 
 // 주소 하나가 JSON을 받아 JSON으로 답한다. 화면은 미리 묻는 요청이 생기지 않게 text/plain으로 보낸다.
 function doPost(e) {
@@ -64,30 +70,88 @@ function addProfile_(req) {
   const name = String(req.name || '').trim();
   const pin = String(req.pin || '');
   const photo = String(req.photo || '');
-  // 겹친 이름과 12개 상한은 S3에서 본다. 여기서는 시트와 화면을 지키는 최소한만.
-  // =,+,-,@로 시작하는 이름은 시트가 수식으로 읽을 수 있어 받지 않는다(글로 저장하는 길은 S4에서 정한다).
-  if (name.length < 1 || name.length > 8 || /^[=+\-@]/.test(name)) return fail_('name');
-  if (!/^\d{4}$/.test(pin)) return fail_('pin');
-  const jpeg = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) && photo.length <= 45000;
-  if (photo && !/^a[1-8]$/.test(photo) && !jpeg) return fail_('photo');
-
-  const id = newProfileId_();
-  const hash = pinHash_(id, pin);
-  // ponytail: 잠금 없이 붙인다. 동시에 둘이 만들어도 id가 달라 줄이 섞이지 않는다. 잠금은 S3에서.
-  appendRow_('프로필', { id, 이름: name, 사진: photo, 비밀번호: hash, 만든때: now_() });
-  return { ok: true, id, key: deviceKey_(id, hash) };
+  const bad = badName_(name) || (/^\d{4}$/.test(pin) ? '' : 'pin') || badPhoto_(photo);
+  if (bad) return fail_(bad);
+  // 겹침과 개수는 잠근 채로 본다. 둘이 동시에 같은 이름으로 만들거나 13번째를 함께 넘기지 않게.
+  return withLock_(() => {
+    const live = rows_('프로필').filter(p => !p.지움);
+    if (live.some(p => p.이름 === name)) return fail_('same');
+    if (live.length >= MAX_PROFILES) return fail_('full');
+    const id = newProfileId_();
+    const hash = pinHash_(id, pin);
+    appendRows_('프로필', [{ id, 이름: name, 사진: photo, 비밀번호: hash, 만든때: now_() }]);
+    return { ok: true, id, key: deviceKey_(id, hash) };
+  });
 }
 
 // 열쇠 없음. { id, pin } → { id, key }
+// 틀리면 { error:'wrong', left: 남은 횟수 }, 막혔으면 { error:'locked', until: 풀리는 때 }.
+// 비밀번호 칸이 빈 프로필(관리자가 비움)은 받은 4자리를 새 비밀번호로 정한다(설계서 4절).
 function enter_(req) {
   const id = String(req.id || '');
   const pin = String(req.pin || '');
-  const p = rows_('프로필').find(r => r.id === id && !r.지움);
-  // 5번·5분 잠금과, 비밀번호 칸이 빈 프로필의 새 비밀번호 정하기는 S3에서.
-  if (!p || !p.비밀번호 || !/^\d{4}$/.test(pin) || !sameText_(pinHash_(id, pin), p.비밀번호)) {
-    return fail_('wrong');
-  }
-  return { ok: true, id, key: deviceKey_(id, p.비밀번호) };
+  // 세는 동안 잠근다. 한꺼번에 여러 번 보내 횟수를 비켜 가는 수를 막는다.
+  return withLock_(() => {
+    const t = table_('프로필');
+    const i = t.rows.findIndex(r => r.id === id && !r.지움);
+    if (i < 0) return fail_('wrong');
+    const p = t.rows[i];
+    if (!p.비밀번호) {
+      if (!/^\d{4}$/.test(pin)) return fail_('pin');
+      const hash = pinHash_(id, pin);
+      writeCell_(t, i, '비밀번호', hash);
+      return { ok: true, id, key: deviceKey_(id, hash) };
+    }
+    // 횟수는 프로필마다 CacheService에 { n: 틀린 수, until: 풀리는 때(ms) }로 둔다.
+    const cache = CacheService.getScriptCache();
+    const ck = 'tries:' + id;
+    const now = Date.now();
+    let st = JSON.parse(cache.get(ck) || '{"n":0}');
+    if (st.until && now < st.until) return { ok: false, error: 'locked', until: timeText_(st.until) };
+    if (st.until) st = { n: 0 };
+    if (/^\d{4}$/.test(pin) && sameText_(pinHash_(id, pin), p.비밀번호)) {
+      cache.remove(ck);
+      return { ok: true, id, key: deviceKey_(id, p.비밀번호) };
+    }
+    st.n++;
+    if (st.n >= MAX_TRIES) st.until = now + LOCK_SECONDS * 1000;
+    cache.put(ck, JSON.stringify(st), LOCK_SECONDS);
+    return st.until ? { ok: false, error: 'locked', until: timeText_(st.until) }
+      : { ok: false, error: 'wrong', left: MAX_TRIES - st.n };
+  });
+}
+
+// 기기 열쇠. 자기 프로필의 이름·사진만 고친다. { key, id?, name?, photo? }
+// 보낸 것만 바꾼다. id를 보냈다면 열쇠의 프로필id와 같아야 한다.
+function saveProfile_(req) {
+  const who = whoIs_(req.key);
+  if (!who) return fail_('auth');
+  if (who.ingest || (req.id !== undefined && String(req.id) !== who.me)) return fail_('denied');
+  const name = req.name === undefined ? null : String(req.name).trim();
+  const photo = req.photo === undefined ? null : String(req.photo);
+  const bad = (name !== null && badName_(name)) || (photo !== null && badPhoto_(photo));
+  if (bad) return fail_(bad);
+  return withLock_(() => {
+    const t = table_('프로필');
+    const i = t.rows.findIndex(r => r.id === who.me);
+    if (name !== null) {
+      if (t.rows.some((r, j) => j !== i && !r.지움 && r.이름 === name)) return fail_('same');
+      writeCell_(t, i, '이름', name);
+    }
+    if (photo !== null) writeCell_(t, i, '사진', photo);
+    return { ok: true };
+  });
+}
+
+// 이름은 앞뒤 빈칸을 뗀 뒤 1~8자. 겹침은 잠근 뒤에 따로 본다.
+function badName_(name) {
+  return name.length >= 1 && name.length <= 8 ? '' : 'name';
+}
+
+// 사진은 빈칸, 동물 번호 a1~a8, 또는 4만 5천 자까지의 JPEG 글자(설계서 4·6절).
+function badPhoto_(photo) {
+  const jpeg = photo.length <= 45000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo);
+  return !photo || /^a[1-8]$/.test(photo) || jpeg ? '' : 'photo';
 }
 
 // 기기 열쇠나 넣기 열쇠. 여섯 탭을 탭 이름별 줄 목록으로 돌려준다.
@@ -171,23 +235,61 @@ function sheet_(name) {
   return sh;
 }
 
-// 탭의 줄을 { 머리글: 값 } 꼴로. 보이는 값 그대로 읽어 모두 글자다.
-function rows_(name) {
-  const [head, ...body] = sheet_(name).getDataRange().getDisplayValues();
-  return body.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+// 탭을 { sh, head, rows }로 읽는다. rows[i]는 시트의 i+2번째 줄이다.
+// 보이는 값 그대로 읽어 모두 글자다(모든 칸이 일반 텍스트라 적은 글자와 같다).
+function table_(name) {
+  const sh = sheet_(name);
+  const [head, ...body] = sh.getDataRange().getDisplayValues();
+  return { sh, head, rows: body.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]]))) };
 }
 
-function appendRow_(name, obj) {
+function rows_(name) {
+  return table_(name).rows;
+}
+
+// 쓰기는 모두 아래 셋을 거친다. 서식을 먼저 일반 텍스트로 두고 값을 쓴다.
+// 그래야 해시·id가 숫자로 읽히지 않고, =·+·-·@로 시작하는 글이 수식이 되지 않는다(설계서 5절).
+// 칸 자리는 시트의 실제 머리글로 찾는다. 사람이 시트에서 칸 순서를 바꿔도 엉뚱한 칸에 쓰지 않게.
+function writeCell_(t, i, col, value) {
+  t.sh.getRange(i + 2, t.head.indexOf(col) + 1).setNumberFormat('@').setValue(String(value));
+  t.rows[i][col] = String(value);
+}
+
+function writeRow_(t, i) {
+  const row = t.head.map(h => (t.rows[i][h] === undefined ? '' : String(t.rows[i][h])));
+  t.sh.getRange(i + 2, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+}
+
+function appendRows_(name, objs) {
+  if (!objs.length) return;
   const sh = sheet_(name);
-  const row = TABS[name].map(h => (obj[h] === undefined ? '' : String(obj[h])));
-  // 서식을 먼저 일반 텍스트로 두고 값을 쓴다. 해시·id가 숫자로 읽히지 않게.
-  // ponytail: 시트 끝(기본 1000줄)을 넘으면 getRange가 실패한다. 기록 탭이 자라는 S4에서 줄 늘리기를 더한다.
-  sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  const rows = objs.map(o => head.map(h => (o[h] === undefined ? '' : String(o[h]))));
+  const at = sh.getLastRow() + 1;
+  // 시트 끝(처음엔 1000줄)을 넘으면 줄을 늘린다. 기록 탭은 해마다 자란다.
+  const short = at + rows.length - 1 - sh.getMaxRows();
+  if (short > 0) sh.insertRowsAfter(sh.getMaxRows(), short);
+  sh.getRange(at, 1, rows.length, head.length).setNumberFormat('@').setValues(rows);
+}
+
+// 쓰기 잠금. 10초 안에 못 얻으면 busy를 돌려주고, 화면이 한 번 더 보낸다(설계서 6절).
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return fail_('busy');
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 서버가 적는 시각. 서울 시각에 +09:00을 붙여 사람이 읽기 쉽고 글자 순서가 곧 시간 순서다.
 function now_() {
-  return Utilities.formatDate(new Date(), 'Asia/Seoul', "yyyy-MM-dd'T'HH:mm:ssXXX");
+  return timeText_(Date.now());
+}
+
+function timeText_(ms) {
+  return Utilities.formatDate(new Date(ms), 'Asia/Seoul', "yyyy-MM-dd'T'HH:mm:ssXXX");
 }
 
 function fail_(error) {
