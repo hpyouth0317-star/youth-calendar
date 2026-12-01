@@ -282,6 +282,23 @@ check "$(lget "o.tabs['회의록'].find(r=>r.회의id==='$M').본문")" "다시 
 check "$(save '{"회의록":[{"회의id":"'$M'","본문":" \n "}]}' | jget 'o.field')" "본문" "빈 본문은 거절"
 check "$(save '{"회의록":[{"회의id":"'$E'","본문":"행사에 회의록"}]}' | jget 'o.field')" "회의id" "회의가 아닌 일정을 가리키는 회의록은 거절"
 
+# ── S5 load ──────────────────────────────────────────
+echo "── 11. load: 해시 없음, 지운 줄 빼기, 기록 30일, 서버 시각"
+reload
+check "$(echo "$LOAD" | grep -cE '[0-9a-f]{64}')" "0" "답 어디에도 64자 16진 글자(비밀번호 해시·서명)가 없다"
+check "$(echo "$LOAD" | grep -c '비밀번호')" "0" "답 어디에도 비밀번호 칸이 없다"
+NOW=$(lget 'o.now')
+check "$(echo "$NOW" | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+09:00$')" "1" "서버 시각이 온다"
+check "$(lget "o.tabs['기록'].every(r=>new Date(r.때)>=new Date(o.now)-30*864e5)")" "true" "기록은 모두 최근 30일 것"
+check "$(lget "['일정','항목','회의록'].every(t=>o.tabs[t].every(r=>!r.지움))")" "true" "지움 값이 있는 줄은 오지 않는다"
+save '{"항목":[{"id":"'$F'","지움":"y"}]}' > /dev/null
+reload
+check "$(lget "o.tabs['항목'].some(r=>r.id==='$F')")" "false" "지운 줄은 빠진다"
+save '{"항목":[{"id":"'$F'","지움":""}]}' > /dev/null
+reload
+check "$(lget "o.tabs['항목'].some(r=>r.id==='$F')")" "true" "지움 칸을 비우면 돌아온다"
+check "$(lget "o.tabs['프로필'].some(p=>p.id==='$A_ID')")" "true" "프로필 탭도 온다"
+
 # ── 정리: 이번에 만든 시험 줄을 모두 '지움'으로 (설계서 5절: 줄을 정말로 지우지 않는다)
 J=$(node -e "const [e,i,m]=process.argv.slice(1).map(s=>s.split(' ').filter(Boolean));
 const g=a=>a.map(id=>({id,지움:'y'}));

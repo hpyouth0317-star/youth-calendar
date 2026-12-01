@@ -348,19 +348,25 @@ function badPhoto_(photo) {
   return !photo || /^a[1-8]$/.test(photo) || jpeg ? '' : 'photo';
 }
 
-// 기기 열쇠나 넣기 열쇠. 여섯 탭을 탭 이름별 줄 목록으로 돌려준다.
+// 기기 열쇠나 넣기 열쇠. 여섯 탭을 탭 이름별 줄 목록으로, 누구의 열쇠인지(me)와 서버 시각(now)과 함께 돌려준다.
 function load_(req) {
   const who = whoIs_(req.key);
   if (!who) return fail_('auth');
+  const now = Date.now();
+  // 기록은 최근 30일 것만 보낸다. 시트의 옛 줄은 해 넘김 때 지워도 된다(설계서 5절).
+  // 때를 읽지 못하는 줄(사람이 시트에 잘못 적은 것)도 뺀다.
+  const since = now - 30 * 24 * 3600 * 1000;
   const tabs = {};
   for (const name of Object.keys(TABS)) {
+    let rows = rows_(name);
     // 지운 줄은 뺀다. 프로필만은 지난 기록에 이름·사진을 보이려고 남긴다.
-    tabs[name] = rows_(name).filter(r => name === '프로필' || !r.지움);
+    if (name !== '프로필') rows = rows.filter(r => !r.지움);
+    if (name === '기록') rows = rows.filter(r => new Date(r.때).getTime() >= since);
+    tabs[name] = rows;
   }
   // 비밀번호 해시는 어떤 답에도 싣지 않는다.
   tabs['프로필'].forEach(p => delete p.비밀번호);
-  // 기록 30일 거르기와 서버 시각은 S5에서.
-  return { ok: true, me: who.me, tabs };
+  return { ok: true, me: who.me, now: timeText_(now), tabs };
 }
 
 // ── 열쇠 ─────────────────────────────────────────────
