@@ -294,3 +294,70 @@ test('yearRows: 12월부터 11월까지 열두 달', () => {
   assert.deepEqual(rows.flatMap(r => r.events.map(e => e.id)), ['b', 'c', 'd']);
   assert.deepEqual(rows[2].events.map(e => e.id), ['c']);
 });
+
+// ── L3 ──
+
+test('pastEvents: 같은 이름, 닮은 이름, 나머지 순, 같은 무리는 최근 순', () => {
+  const data = {
+    일정: [
+      ev('a', '2025 겨울 수련회', '2025-02-14'), ev('b', '겨울 수련회', '2026-02-13'), ev('c', '성탄 합창', '2025-12-21'),
+      ev('d', '겨울 수련회 답사', '2026-01-10'), ev('e', '연말 시상식', '2026-11-29'), ev('f', '겨울 수련회', '2027-02-12'),
+      mt('m', '겨울 수련회 회의', '2026-01-03'),
+    ],
+  };
+  assert.deepEqual(L.pastEvents(data, '겨울 수련회', '2026-12-01').map(r => r.id), ['b', 'a', 'd', 'e', 'c']);
+  assert.deepEqual(L.pastEvents(data, '', '2026-12-01').map(r => r.id), ['e', 'b', 'd', 'c', 'a']);
+  // 행사 상세에서 열면 저 자신은 빠진다.
+  assert.deepEqual(L.pastEvents(data, '연말 시상식', '2026-12-01', 'e').map(r => r.id), ['b', 'd', 'c', 'a']);
+});
+
+test('importFromEvent: 행사 날짜가 달라진 만큼 기한을 옮긴다(설계서 기준 3)', () => {
+  const data = {
+    일정: [ev('old', '겨울 수련회', '2026-02-13', { 끝날: '2026-02-15', 장소: '수련원' })],
+    항목: [
+      todo('t1', '장소 후보 정리', '2025-12-15', { 일정id: 'old', 맡은이: 'p1', 끝냄: '2025-12-10' }),
+      todo('t2', '돌아보기 모임', '', { 일정id: 'old' }),
+      todo('t3', '답사 날짜 확정', '2026-02-28', { 일정id: 'old' }),
+      todo('c1', '숙소', '', { 부모id: 't1' }), todo('c2', '교통', '', { 부모id: 't1' }),
+      todo('x', '다른 행사 일', '2025-12-01', { 일정id: 'zz' }),
+    ],
+  };
+  const past = data.일정[0];
+  const rows = L.importFromEvent(data, past, '2027-02-12', ['  답사   날짜 확정 ']);
+  assert.deepEqual(rows, [
+    { from: 't1', 내용: '장소 후보 정리', 기한: '2026-12-14', 체크리스트: ['숙소', '교통'], had: false },
+    { from: 't3', 내용: '답사 날짜 확정', 기한: '2027-02-27', 체크리스트: [], had: true },
+    { from: 't2', 내용: '돌아보기 모임', 기한: '', 체크리스트: [], had: false },
+  ]);
+  // 같은 날이면 그대로, 더 이르면 그만큼 앞당긴다.
+  assert.equal(L.importFromEvent(data, past, '2026-02-13')[0].기한, '2025-12-15');
+  assert.equal(L.importFromEvent(data, past, '2027-01-30')[0].기한, '2026-12-01');
+  // 날짜를 아직 안 골랐으면 기한을 비워 둔다.
+  assert.deepEqual(L.importFromEvent(data, past, '').map(r => r.기한), ['', '', '']);
+});
+
+test('moveDue: 윤년을 지나도 날수 그대로', () => {
+  // 2027-02-12 → 2028-02-12 는 365일(2028-02-29를 지난다).
+  assert.equal(L.moveDue('2027-02-01', '2027-02-12', '2028-02-12'), '2028-02-01');
+  assert.equal(L.moveDue('2027-03-01', '2027-02-12', '2028-02-12'), '2028-02-29');
+  assert.equal(L.moveDue('2027-12-31', '2027-02-12', '2028-02-12'), '2028-12-30');
+  assert.equal(L.moveDue('', '2027-02-12', '2028-02-12'), '');
+});
+
+test('openIssues: 결론 없는 사안만, 이미 있음 표시', () => {
+  const data = {
+    일정: [mt('m1', '신리더회의', '2026-11-29')],
+    항목: [issue('i1', '수련회 날짜', 'm1', '금토일로 정함'), issue('i2', '예산', 'm1'), issue('i3', '광고', 'm1', '  '),
+      issue('i4', '다른 회의', 'm2'), todo('t1', '할 일', '', { 일정id: 'm1' })],
+  };
+  assert.deepEqual(L.openIssues(data, 'm1', ['광고']), [
+    { from: 'i2', 내용: '예산', had: false },
+    { from: 'i3', 내용: '광고', had: true },
+  ]);
+});
+
+test('newId: 영어 소문자·숫자 10자, 겹치지 않음', () => {
+  const ids = new Set(Array.from({ length: 2000 }, L.newId));
+  assert.equal(ids.size, 2000);
+  for (const id of ids) assert.match(id, /^[a-z0-9]{10}$/);
+});

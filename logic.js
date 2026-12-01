@@ -239,11 +239,76 @@ function yearRows(data, year) {
   return rows;
 }
 
+// ── L3. 가져오기 셈 ──────────────────────────────────
+
+// 이름 견주기: 띄어쓰기와 숫자(해·회차)를 뺀다. '2025 겨울 수련회'와 '겨울수련회'는 같다.
+const nameKey = s => String(s || '').replace(/[\s\d]+/g, '').toLowerCase();
+// "이미 있음" 견주기: 앞뒤 빈칸과 겹친 빈칸만 정리한다.
+const textKey = s => String(s || '').trim().replace(/\s+/g, ' ');
+
+// 가져오기 판 위쪽 알약의 지난 행사들. 이름이 같은 것, 닮은 것(한쪽이 다른 쪽을 품음), 나머지 순이고
+// 같은 무리 안에서는 최근 순이다. selfId는 지금 보는 행사(행사 상세에서 열 때 저 자신을 빼려고).
+function pastEvents(data, name, today, selfId) {
+  const key = nameKey(name);
+  const score = r => {
+    const k = nameKey(r.이름);
+    if (!key || !k) return 0;
+    return k === key ? 2 : (k.includes(key) || key.includes(k)) ? 1 : 0;
+  };
+  return alive(data).일정
+    .filter(r => r.종류 === '행사' && r.날짜 && r.날짜 < today && r.id !== selfId)
+    .map(row => ({ row, s: score(row) }))
+    .sort((a, b) => b.s - a.s || byDate(b.row, a.row))
+    .map(x => x.row);
+}
+
+// 지난 기한을 행사 날짜가 달라진 만큼 옮긴다(설계서 0절 22번, 7절).
+// 옮길 날수 = 새 시작일 − 지난 시작일. 끝날은 쓰지 않는다. 기한이 없으면 그대로 비운다.
+function moveDue(due, fromStart, toStart) {
+  return due ? addDays(due, diffDays(fromStart, toStart)) : '';
+}
+
+// 지난 행사의 할 일을 가져올 줄로 바꾼다. [{ from, 내용, 기한, 체크리스트, had }]
+// from은 지난 할 일의 id(고른 것을 가리키는 열쇠), had는 "이미 있음"(고를 수 없음).
+// newStart가 비었으면(새 행사 날짜를 아직 안 골랐으면) 기한을 비워 둔다. 화면은 저장할 때
+// 새 시작일로 다시 불러 셈한다. 맡은이와 끝냄은 싣지 않는다.
+function importFromEvent(data, past, newStart, have = []) {
+  const d = alive(data);
+  const haveSet = new Set(have.map(textKey));
+  return d.항목
+    .filter(r => isTodo(r) && r.일정id === past.id)
+    .sort(byDue)
+    .map(r => ({
+      from: r.id,
+      내용: r.내용,
+      기한: newStart ? moveDue(r.기한, past.날짜, newStart) : '',
+      체크리스트: d.항목.filter(c => c.부모id === r.id).map(c => c.내용),
+      had: haveSet.has(textKey(r.내용)),
+    }));
+}
+
+// 지난 사안 가져오기: 그 회의의 사안 가운데 결론이 없는 것만. [{ from, 내용, had }]
+function openIssues(data, meetingId, have = []) {
+  const haveSet = new Set(have.map(textKey));
+  return alive(data).항목
+    .filter(r => r.종류 === '사안' && r.일정id === meetingId && !textKey(r.메모))
+    .map(r => ({ from: r.id, 내용: r.내용, had: haveSet.has(textKey(r.내용)) }));
+}
+
+// 새 줄의 id. 서버가 받는 꼴 ^[a-z0-9]{10}$ (설계서 5절). 브라우저와 node 18+ 모두 crypto가 있다.
+function newId() {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const buf = crypto.getRandomValues(new Uint8Array(10));
+  // 256은 36으로 나누어떨어지지 않아 앞 글자가 아주 조금 더 나온다. 겹침만 피하면 되니 괜찮다.
+  return Array.from(buf, b => abc[b % 36]).join('');
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
     todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, termOf,
     fmtMD, fmtDay, fmtRange, fmtLong, fmtTime, dueLabel,
     alive, homeSections, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
+    pastEvents, moveDue, importFromEvent, openIssues, newId,
   };
 }
