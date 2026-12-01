@@ -35,11 +35,14 @@ function setup() {
 
 const HANDLERS = {
   profiles: profiles_, addProfile: addProfile_, enter: enter_, load: load_, saveProfile: saveProfile_,
+  checkInvite: checkInvite_,
 };
 
 const MAX_PROFILES = 12;   // 링크를 아는 사람이 마구 만드는 일을 막는 값싼 둑(설계서 4절)
 const MAX_TRIES = 5;       // 5번 틀리면
 const LOCK_SECONDS = 300;  // 5분 막는다
+const INVITE_TRIES = 10;   // 초대코드를 서버 전체에서 10분 안에 10번 틀리면
+const INVITE_SECONDS = 600; // 10분 동안 프로필 만들기를 막는다
 
 // 주소 하나가 JSON을 받아 JSON으로 답한다. 화면은 미리 묻는 요청이 생기지 않게 text/plain으로 보낸다.
 function doPost(e) {
@@ -50,7 +53,8 @@ function doPost(e) {
     res = fn ? fn(req) : fail_('action');
   } catch (err) {
     console.error(err);
-    // 'setup'은 탭이나 SECRET이 없을 때다. 그 밖의 속사정은 답에 싣지 않는다.
+    // 'setup'은 탭이나 SECRET이 없을 때다(INVITE_CODE·INGEST_PROFILE이 없을 때도 그 요청이 setup을 돌려준다).
+    // 그 밖의 속사정은 답에 싣지 않는다.
     res = fail_(err && err.message === 'setup' ? 'setup' : 'bad');
   }
   return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
@@ -65,15 +69,23 @@ function profiles_() {
   return { ok: true, profiles: list };
 }
 
-// 열쇠 없음. { name, photo, pin } → { id, key }
+// 열쇠 없음. { name, photo, pin, invite } → { id, key }
+// 처음 만들 때는 초대코드(스크립트 속성 INVITE_CODE)가 맞아야 한다(사용자 결정 2026-12-01).
+// 틀리면 { error:'invite' }, 서버 전체로 너무 많이 틀렸으면 { error:'locked', until }.
 function addProfile_(req) {
   const name = String(req.name || '').trim();
   const pin = String(req.pin || '');
   const photo = String(req.photo || '');
   const bad = badName_(name) || (/^\d{4}$/.test(pin) ? '' : 'pin') || badPhoto_(photo);
   if (bad) return fail_(bad);
+  // 화면이 앞 단계에서 checkInvite로 맞혔더라도 여기서 다시 본다. 앞 단계를 믿지 않는다.
+  const code = inviteCode_();
+  if (!code) return fail_('setup');
   // 겹침과 개수는 잠근 채로 본다. 둘이 동시에 같은 이름으로 만들거나 13번째를 함께 넘기지 않게.
+  // 초대코드 횟수도 잠근 채로 센다. 겹침·개수보다 먼저 봐서, 코드를 모르는 사람에게는 이름이 겹치는지도 알리지 않는다.
   return withLock_(() => {
+    const locked = inviteFails_(String(req.invite || '').trim(), code);
+    if (locked) return locked;
     const live = rows_('프로필').filter(p => !p.지움);
     if (live.some(p => p.이름 === name)) return fail_('same');
     if (live.length >= MAX_PROFILES) return fail_('full');
@@ -82,6 +94,36 @@ function addProfile_(req) {
     appendRows_('프로필', [{ id, 이름: name, 사진: photo, 비밀번호: hash, 만든때: now_() }]);
     return { ok: true, id, key: deviceKey_(id, hash) };
   });
+}
+
+// 열쇠 없음. { invite } → { ok:true }. 화면이 초대코드 화면에서 바로 맞는지 알려 주려고 쓴다.
+// 틀린 횟수는 addProfile과 같은 셈에 들어간다. 그래야 이 길로 마구 맞혀 볼 수 없다.
+function checkInvite_(req) {
+  const code = inviteCode_();
+  if (!code) return fail_('setup');
+  return withLock_(() => inviteFails_(String(req.invite || '').trim(), code) || { ok: true });
+}
+
+// 스크립트 속성 INVITE_CODE. 붙여 넣을 때 딸려 온 앞뒤 빈칸은 뗀다. 없으면 ''.
+function inviteCode_() {
+  return String(PropertiesService.getScriptProperties().getProperty('INVITE_CODE') || '').trim();
+}
+
+// 초대코드를 견준다. 맞으면 null, 틀리거나 막혔으면 돌려줄 답.
+// 프로필마다가 아니라 서버 전체로 센다. 맞힐 대상이 코드 하나뿐이기 때문이다.
+// 첫 틀림부터 10분 안에 10번이면 10분 막는다. 막힌 동안은 맞는 코드도 받지 않는다.
+// ponytail: CacheService는 드물게 먼저 비워질 수 있다. 그러면 횟수가 처음부터 다시 센다. 5명이 쓰는 앱이라 받아들인다.
+function inviteFails_(sent, code) {
+  const cache = CacheService.getScriptCache();
+  const now = Date.now();
+  let st = JSON.parse(cache.get('invite') || 'null');
+  if (st && st.until && now < st.until) return { ok: false, error: 'locked', until: timeText_(st.until) };
+  if (!st || st.until || now - st.start > INVITE_SECONDS * 1000) st = { n: 0, start: now };
+  if (sameText_(sent, code)) return null;
+  st.n++;
+  if (st.n >= INVITE_TRIES) st.until = now + INVITE_SECONDS * 1000;
+  cache.put('invite', JSON.stringify(st), INVITE_SECONDS * 2);
+  return st.until ? { ok: false, error: 'locked', until: timeText_(st.until) } : fail_('invite');
 }
 
 // 열쇠 없음. { id, pin } → { id, key }

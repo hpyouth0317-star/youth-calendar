@@ -20,6 +20,8 @@ jget() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{co
 
 URL=$(jget 'o.url' < "$CFG")
 INGEST=$(jget 'o.ingestKey' < "$CFG")
+# 초대코드(서버 스크립트 속성 INVITE_CODE와 같은 값). 없으면 새 프로필을 만드는 시험을 건너뛴다.
+INVITE=$(jget 'o.inviteCode' < "$CFG")
 [ -n "$URL" ] || { echo "test.json의 url이 비어 있어요"; exit 1; }
 
 # Apps Script는 답을 다른 주소로 돌려보낸다. -L로 따라간다.
@@ -70,10 +72,13 @@ ensure() {
     fi
     echo "  (시험 프로필 $name 을 쓸 수 없어 새로 만들어요: 지웠거나 시트가 바뀜)"
   fi
+  if [ -z "$INVITE" ]; then
+    echo "시험 프로필 $P 를 새로 만들어야 하는데 test.json에 inviteCode가 없어요."; exit 1
+  fi
   pin=$(printf '%04d' $((RANDOM % 10000)))
   for _ in 1 2 3; do
     name="시험-$(printf '%04d' $((RANDOM % 10000)))"
-    r=$(call '{"action":"addProfile","name":"'"$name"'","pin":"'"$pin"'","photo":"a1"}')
+    r=$(call '{"action":"addProfile","name":"'"$name"'","pin":"'"$pin"'","photo":"a1","invite":"'"$INVITE"'"}')
     [ "$(echo "$r" | jget 'o.error')" = "same" ] || break
   done
   if [ "$(echo "$r" | jget 'o.ok')" != "true" ]; then
@@ -109,18 +114,39 @@ fi
 # ── S3 인증 ──────────────────────────────────────────
 echo "── 2. addProfile 검사 (모두 거절이라 줄이 늘지 않는다)"
 P4=1234
+# 틀린 초대코드는 한 번만 보낸다. 서버 전체로 10분에 10번 틀리면 프로필 만들기가 10분 막힌다.
+R=$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'","invite":"wrong-invite-code"}')
+if [ "$(echo "$R" | jget 'o.error')" = "locked" ]; then
+  # 10분 안에 여러 번 돌려 서버 전체 초대코드 잠금이 걸렸다. 그동안은 초대코드가 드는 시험을 건너뛴다.
+  check "$(echo "$R" | jget '!!o.until')" "true" "초대코드 잠금 중: locked와 풀리는 때가 온다"
+  notes+=("초대코드: 잠금 중(풀리는 때 $(echo "$R" | jget 'o.until'))이라 초대코드 시험·같은 이름 시험을 건너뜀")
+  INVITE=
+elif [ -n "$INVITE" ]; then
+  check "$(echo "$R" | jget 'o.error')" "invite" "틀린 초대코드는 invite"
+elif [ "$(echo "$R" | jget 'o.error')" = "setup" ]; then
+  check "setup" "setup" "서버에 INVITE_CODE가 없으면 프로필을 만들지 못한다(setup)"
+  notes+=("초대코드: 서버에 INVITE_CODE가 없어 invite 시험을 건너뜀")
+else
+  check "$(echo "$R" | jget 'o.error')" "invite" "틀린 초대코드는 invite"
+  notes+=("초대코드: test.json에 inviteCode가 없어 같은 이름·12개 상한 시험을 건너뜀")
+fi
 check "$(call '{"action":"addProfile","name":"  ","pin":"'$P4'"}' | jget 'o.error')" "name" "빈 이름"
 check "$(call '{"action":"addProfile","name":"아홉글자이름입니다","pin":"'$P4'"}' | jget 'o.error')" "name" "9자 이름"
-check "$(call '{"action":"addProfile","name":" '"$A_NAME"' ","pin":"'$P4'"}' | jget 'o.error')" "same" "살아 있는 프로필과 같은 이름(앞뒤 빈칸 뗀 뒤)"
 check "$(call '{"action":"addProfile","name":"시험-새","pin":"12a4"}' | jget 'o.error')" "pin" "숫자 4자리가 아닌 비밀번호"
 check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'","photo":"a9"}' | jget 'o.error')" "photo" "없는 동물 번호"
 BIG=$(node -e "process.stdout.write('data:image/jpeg;base64,'+'A'.repeat(45001-23))")
 check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'","photo":"'"$BIG"'"}' | jget 'o.error')" "photo" "4만 5천 자를 넘는 사진"
-LIVE=$(echo "$PROFILES" | jget 'o.profiles.length')
-if [ "$LIVE" -ge 12 ]; then
-  check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'"}' | jget 'o.error')" "full" "프로필 12개면 더 만들지 않는다"
-else
-  notes+=("12개 상한: 살아 있는 프로필이 ${LIVE}개라 건너뜀(12개일 때 'full'을 본다)")
+if [ -n "$INVITE" ]; then
+  check "$(call '{"action":"checkInvite","invite":" '"$INVITE"' "}' | jget 'o.ok')" "true" "checkInvite: 맞는 초대코드(앞뒤 빈칸 뗀 뒤)"
+  # 틀린 것은 한 번만. addProfile의 틀림과 같은 10분 10번 셈에 들어간다.
+  check "$(call '{"action":"checkInvite","invite":"wrong-invite-code"}' | jget 'o.error')" "invite" "checkInvite: 틀린 초대코드는 invite"
+  check "$(call '{"action":"addProfile","name":" '"$A_NAME"' ","pin":"'$P4'","invite":" '"$INVITE"' "}' | jget 'o.error')" "same"     "살아 있는 프로필과 같은 이름(이름·초대코드 앞뒤 빈칸 뗀 뒤)"
+  LIVE=$(echo "$PROFILES" | jget 'o.profiles.length')
+  if [ "$LIVE" -ge 12 ]; then
+    check "$(call '{"action":"addProfile","name":"시험-새","pin":"'$P4'","invite":"'"$INVITE"'"}' | jget 'o.error')" "full" "프로필 12개면 더 만들지 않는다"
+  else
+    notes+=("12개 상한: 살아 있는 프로필이 ${LIVE}개라 건너뜀(12개일 때 'full'을 본다)")
+  fi
 fi
 
 echo "── 3. enter: 맞으면 같은 열쇠, 틀리면 wrong과 남은 횟수"

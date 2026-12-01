@@ -6,7 +6,7 @@
 <!-- 설계서 14절: 스크립트는 이 파일 안의 것만(해시로 묶음), 연결은 Apps Script 주소만.
      Apps Script는 답을 script.googleusercontent.com으로 돌려보내므로 둘 다 연다.
      아래 스크립트를 한 글자라도 고치면 해시를 다시 셈해 넣어야 한다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iETsi3QzuBWPD+49/ns2UC06JtTL5AfKgXd+PmVwHRM='; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l/9dM39C/6aTVzpdQO9XG/b6yRwtO3BLTZ6yefH8c4s='; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>청년부 달력 시험</title>
 </head>
@@ -29,6 +29,7 @@
 <p>
   <label>이름 <input id="name" maxlength="8" autocomplete="off"></label>
   <label>비밀번호 <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+  <label>초대코드 <input id="invite" autocomplete="off"></label>
   <button id="bAdd">프로필 만들기</button>
 </p>
 
@@ -143,7 +144,8 @@ $('bProfiles').addEventListener('click', async () => {
 });
 
 $('bAdd').addEventListener('click', async () => {
-  const r = await send({ action: 'addProfile', name: $('name').value, photo: '', pin: $('pin').value }, '프로필 만들기');
+  // 처음 만들 때만 초대코드가 든다. 기억해 두지 않는다(만든 뒤에는 기기 열쇠로 들어온다).
+  const r = await send({ action: 'addProfile', name: $('name').value, photo: '', pin: $('pin').value, invite: $('invite').value }, '프로필 만들기');
   if (r.ok) keep(r);
 });
 
