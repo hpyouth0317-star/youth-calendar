@@ -299,6 +299,48 @@ reload
 check "$(lget "o.tabs['항목'].some(r=>r.id==='$F')")" "true" "지움 칸을 비우면 돌아온다"
 check "$(lget "o.tabs['프로필'].some(p=>p.id==='$A_ID')")" "true" "프로필 탭도 온다"
 
+# ── S6 ingest ────────────────────────────────────────
+ingest() { call '{"action":"ingest","key":"'"$INGEST"'","tabs":'"$1"'}'; }
+if [ -z "$INGEST" ]; then
+  notes+=("ingest: test.json에 ingestKey가 없어 건너뜀")
+else
+  echo "── 12. ingest: 넣기 열쇠로 새 줄만"
+  IP=$(call '{"action":"load","key":"'"$INGEST"'"}' | jget 'o.me')
+  IM=$(nid); IS1=$(nid); IS2=$(nid); IT1=$(nid); IT2=$(nid)
+  R=$(ingest '{"일정":[{"id":"'$IM'","종류":"회의","이름":"시험 넣기 회의","날짜":"2026-12-06"}],
+   "회의록":[{"회의id":"'$IM'","본문":"넣은 회의록"}],
+   "항목":[{"id":"'$IS1'","종류":"사안","내용":"수련회 날짜","일정id":"'$IM'","메모":"금토일로 정함"},
+   {"id":"'$IS2'","종류":"사안","내용":"장소 후보","일정id":"'$IM'"},
+   {"id":"'$IT1'","종류":"할일","내용":"장소 알아보기","일정id":"'$IM'","맡은이":"'$A_ID'","기한":"2026-12-31"},
+   {"id":"'$IT2'","종류":"할일","내용":"공지 올리기","일정id":"'$IM'"}]}')
+  if [ "$(echo "$R" | jget 'o.error')" = "setup" ]; then
+    # 관리자가 아직 INGEST_PROFILE을 넣지 않았다(계획 U5의 5번). 넣기 시험은 건너뛰고 알린다.
+    check "setup" "setup" "INGEST_PROFILE이 비었거나 없는 프로필id면 ingest는 setup"
+    notes+=("ingest: 스크립트 속성 INGEST_PROFILE이 비어 있어 넣기 시험을 건너뜀. 시험 프로필 id를 넣고 다시 돌리세요")
+  else
+    CLEAN_E+=("$IM"); CLEAN_M+=("$IM"); CLEAN_I+=("$IS1" "$IS2" "$IT1" "$IT2")
+    check "$(echo "$R" | jget 'o.ok+","+o.count')" "true,6" "회의·회의록·사안 둘·할 일 둘을 넣으면 줄 수 6"
+    reload
+    check "$(lget "[...o.tabs['일정'].filter(r=>r.id==='$IM'),...o.tabs['회의록'].filter(r=>r.회의id==='$IM'),...o.tabs['항목'].filter(r=>r.일정id==='$IM')].map(r=>r.고친이===('$IP')&&r.고친이!=='').join()")" \
+      "true,true,true,true,true,true" "넣은 여섯 줄의 고친이가 INGEST_PROFILE"
+    check "$(lget "o.tabs['기록'].filter(r=>r.때==='$(echo "$R" | jget 'o.at')').map(r=>r.누가==='$IP').join()")" \
+      "true,true,true,true,true,true" "기록의 누가도 INGEST_PROFILE"
+    BEFORE=$(lget "JSON.stringify(o.tabs['항목'].find(r=>r.id==='$T1'))")
+    check "$(ingest '{"항목":[{"id":"'$T1'","내용":"넣기로 고침"}]}' | jget 'o.ok+","+o.error')" "false,exists" "넣기 열쇠로 있는 줄 고치기"
+    check "$(ingest '{"항목":[{"id":"'$T1'","지움":"y"}]}' | jget 'o.ok')" "false" "넣기 열쇠로 있는 줄 지우기"
+    check "$(ingest '{"일정":[{"id":"'"$(nid)"'","종류":"회의","이름":"지운 채 넣기","지움":"y"}]}' | jget 'o.ok+","+o.field')" "false,지움" "지움 값이 섞이면 거절"
+    reload
+    check "$(lget "JSON.stringify(o.tabs['항목'].find(r=>r.id==='$T1'))")" "$BEFORE" "시트의 그 줄은 그대로"
+    check "$(ingest '{"회의록":[{"회의id":"'$IM'","본문":"한 번 더"}]}' | jget 'o.ok+","+o.error')" "false,exists" "같은 회의에 회의록을 한 번 더 넣으면 거절"
+    N3=$(nid)
+    check "$(ingest '{"일정":[{"id":"'$N3'","종류":"회의","이름":"섞임"}],"회의록":[{"회의id":"'$M'","본문":"이미 있음"}]}' | jget 'o.error')" "exists" "이미 있는 회의록이 섞이면 통째로 거절"
+    reload
+    check "$(lget "o.tabs['일정'].some(r=>r.id==='$N3')")" "false" "함께 보낸 새 회의도 쓰이지 않았다"
+  fi
+  check "$(call '{"action":"ingest","key":"'"$A_KEY"'","tabs":{"일정":[{"id":"'"$(nid)"'","종류":"회의","이름":"x"}]}}' | jget 'o.error')" "denied" "기기 열쇠로 ingest"
+  check "$(call '{"action":"ingest","tabs":{"일정":[]}}' | jget 'o.error')" "auth" "열쇠 없이 ingest"
+fi
+
 # ── 정리: 이번에 만든 시험 줄을 모두 '지움'으로 (설계서 5절: 줄을 정말로 지우지 않는다)
 J=$(node -e "const [e,i,m]=process.argv.slice(1).map(s=>s.split(' ').filter(Boolean));
 const g=a=>a.map(id=>({id,지움:'y'}));

@@ -35,7 +35,7 @@ function setup() {
 
 const HANDLERS = {
   profiles: profiles_, addProfile: addProfile_, enter: enter_, load: load_, saveProfile: saveProfile_,
-  checkInvite: checkInvite_, save: save_,
+  checkInvite: checkInvite_, save: save_, ingest: ingest_,
 };
 
 const MAX_PROFILES = 12;   // 링크를 아는 사람이 마구 만드는 일을 막는 값싼 둑(설계서 4절)
@@ -198,6 +198,17 @@ function save_(req) {
   // 넣기 열쇠는 새 줄만 넣는다. 고치기·지우기 길인 save는 열어 주지 않는다(설계서 6절).
   if (who.ingest) return fail_('denied');
   return write_(req.tabs, who.me, false);
+}
+
+// 넣기 열쇠. save와 같은 꼴로 새 줄만 받는다. 고친이와 기록의 누가는 INGEST_PROFILE로 적는다.
+function ingest_(req) {
+  const who = whoIs_(req.key);
+  if (!who) return fail_('auth');
+  // 기기 열쇠는 save로 쓴다. 이 길은 Claude의 넣기 열쇠만 쓴다.
+  if (!who.ingest) return fail_('denied');
+  // INGEST_PROFILE이 없으면 누가 넣었는지 적을 수 없다. 관리자가 스크립트 속성에 넣어야 한다.
+  if (!who.me || !rows_('프로필').some(p => p.id === who.me)) return fail_('setup');
+  return write_(req.tabs, who.me, true);
 }
 
 // save와 ingest가 함께 쓴다. onlyNew면 있는 줄과 지움 값을 거절한다.
