@@ -17,7 +17,9 @@ INGEST=$(jget 'o.ingestKey' < "$CFG")
 
 # Apps Script는 답을 다른 주소로 돌려보낸다. -L로 따라간다.
 # -X POST를 쓰지 않는다: 돌려보낸 주소는 GET으로 받아야 한다.
-call() { curl -sSL -H 'Content-Type: text/plain' --data-binary "$1" "$URL"; }
+# 본문은 표준 입력(@-)으로 넘긴다. Windows curl은 명령줄 인자의 한글을 CP949로 바꿔 보내서
+# 서버(UTF-8)에서 글자가 깨진다. 파이프로 넘기면 스크립트의 UTF-8 바이트가 그대로 간다.
+call() { printf '%s' "$1" | curl -sSL -H 'Content-Type: text/plain; charset=utf-8' --data-binary @- "$URL"; }
 
 fails=0
 check() { # 받은 값, 바라는 값, 설명
