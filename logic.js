@@ -103,10 +103,147 @@ function dueLabel(due, today, done) {
   return { text: fmtMD(due), tone: 'far' };
 }
 
+// ── L2. 목록 고르기 ──────────────────────────────────
+// data는 서버 load의 tabs 꼴: { 일정: [...], 항목: [...], 회의록: [...], 기록, 프로필, 말씀 }.
+// 칸은 시트 머리글 그대로 한글이고 값은 모두 글자다(빈칸은 '').
+// 목록 함수는 저마다 alive를 먼저 거친다. 화면이 거르기를 잊을 수 없게.
+
+const isTodo = r => r.종류 === '할일' && !r.부모id;
+const endOf = ev => ev.끝날 || ev.날짜;
+const byDate = (a, b) => (a.날짜 + (a.시간 || '')).localeCompare(b.날짜 + (b.시간 || ''));
+const byDue = (a, b) => (a.기한 || '9999').localeCompare(b.기한 || '9999');
+
+// 지운 줄과, 지운 일정에 딸린 줄을 거른다(설계서 5절 "딸린 것은 따라서 숨는다").
+// 서버는 지운 줄을 보내지 않으므로 "딸린 일정이 목록에 없음"으로도 가린다.
+function alive(data) {
+  const sched = (data.일정 || []).filter(r => !r.지움);
+  const ids = new Set(sched.map(r => r.id));
+  const own = (data.항목 || []).filter(r => !r.지움 && (!r.일정id || ids.has(r.일정id)));
+  // 체크리스트 줄은 부모 할 일이 살아 있어야 보인다.
+  const todoIds = new Set(own.filter(isTodo).map(r => r.id));
+  const items = own.filter(r => !r.부모id || todoIds.has(r.부모id));
+  const minutes = (data.회의록 || []).filter(r => !r.지움 && ids.has(r.회의id));
+  return Object.assign({}, data, { 일정: sched, 항목: items, 회의록: minutes });
+}
+
+const issuesOf = (d, id) => d.항목.filter(r => r.종류 === '사안' && r.일정id === id).length;
+
+// 홈의 세 묶음(설계서 7절 ③).
+// events: 다가오는 행사 다섯 개 { row, days, left }. 여러 날 행사는 끝날까지 '다가오는' 쪽에 남는다.
+// todos: 할 일 목록 { row, ev }. left: "남은 일 n개". meeting: 다음 회의 { row, issues } 또는 null.
+function homeSections(data, today) {
+  const d = alive(data);
+  const todos = d.항목.filter(isTodo);
+  const events = d.일정
+    .filter(r => r.종류 === '행사' && r.날짜 && endOf(r) >= today)
+    .sort(byDate).slice(0, 5)
+    .map(row => ({ row, days: diffDays(today, row.날짜), left: todos.filter(t => t.일정id === row.id && !t.끝냄).length }));
+
+  // 오늘 끝낸 줄은 남긴다. 끝냄을 누르자마자 사라지지 않고 줄이 그어진 채 보이게(설계서 7절 끝냄 동그라미).
+  const weekEnd = weekRange(today).end;
+  const cand = todos.filter(t => !t.끝냄 || t.끝냄 === today);
+  // 지난 것 + 이번 주 마감 + 일정에 딸리지 않은 할 일(보일 곳이 홈뿐이다).
+  const base = cand.filter(t => (t.기한 && t.기한 <= weekEnd) || !t.일정id);
+  // 다섯 줄이 안 되면 그다음 가까운 기한으로 채운다.
+  const fill = cand.filter(t => t.일정id && t.기한 > weekEnd).sort(byDue).slice(0, Math.max(0, 5 - base.length));
+  const list = base.concat(fill).sort(byDue)
+    .map(row => ({ row, ev: d.일정.find(s => s.id === row.일정id) || null }));
+
+  const mt = d.일정.filter(r => r.종류 === '회의' && r.날짜 && r.날짜 >= today).sort(byDate)[0];
+  return {
+    events,
+    todos: list,
+    left: list.filter(x => !x.row.끝냄).length,
+    meeting: mt ? { row: mt, issues: issuesOf(d, mt.id) } : null,
+  };
+}
+
+// 행사 탭: 임기 해(year = 시작하는 해)의 예정 또는 종료 행사 { row, days }.
+// 예정은 가까운 순, 종료는 최근 순. 진행 중인 여러 날 행사는 예정에 둔다.
+function eventsOf(data, year, mode, today) {
+  const t = termOf(year + '-12-01');
+  const up = mode === '예정';
+  const list = alive(data).일정
+    .filter(r => r.종류 === '행사' && r.날짜 >= t.start && r.날짜 <= t.end && (endOf(r) >= today) === up)
+    .sort(byDate);
+  if (!up) list.reverse();
+  return list.map(row => ({ row, days: diffDays(today, row.날짜) }));
+}
+
+// 행사 탭 해 단추가 넘길 임기 해들. 자료가 있는 해와 지금 해, 오래된 순.
+function eventTerms(data, today) {
+  const years = new Set([termOf(today).year]);
+  alive(data).일정.forEach(r => { if (r.종류 === '행사' && r.날짜) years.add(termOf(r.날짜).year); });
+  return [...years].sort((a, b) => a - b);
+}
+
+// 회의 탭: 날짜 미정 · 다가오는(가까운 순) · 지난(최근 순). 저마다 { row, days, issues }.
+function meetingGroups(data, today) {
+  const d = alive(data);
+  const wrap = row => ({ row, days: row.날짜 ? diffDays(today, row.날짜) : null, issues: issuesOf(d, row.id) });
+  const mts = d.일정.filter(r => r.종류 === '회의');
+  return {
+    tbd: mts.filter(r => !r.날짜).map(wrap),
+    upcoming: mts.filter(r => r.날짜 && r.날짜 >= today).sort(byDate).map(wrap),
+    past: mts.filter(r => r.날짜 && r.날짜 < today).sort(byDate).reverse().map(wrap),
+  };
+}
+
+// 이미 거른 자료에서 그날 것을 고른다. 여러 날 행사는 기간 내내 잡힌다.
+function itemsOn(d, ymd) {
+  return {
+    events: d.일정.filter(r => r.종류 === '행사' && r.날짜 && r.날짜 <= ymd && ymd <= endOf(r)).sort(byDate),
+    meetings: d.일정.filter(r => r.종류 === '회의' && r.날짜 === ymd).sort(byDate),
+    todos: d.항목.filter(r => isTodo(r) && r.기한 === ymd),
+  };
+}
+
+// 달력에서 날짜를 눌렀을 때의 그날 목록. 마감 할 일은 끝낸 것도 싣는다(줄이 그어진 채 보인다).
+function dayItems(data, ymd) {
+  return itemsOn(alive(data), ymd);
+}
+
+// 달력 한 달(month는 1~12). 월요일로 시작하는 주들의 배열.
+// 칸마다 점 셋: ev 행사, mt 회의, due 안 끝난 마감(시안 P-calendar). 날짜 미정 회의는 나오지 않는다.
+function monthGrid(data, year, month, today) {
+  const d = alive(data);
+  const first = year + '-' + String(month).padStart(2, '0') + '-01';
+  const start = weekRange(first).start;
+  const end = weekRange(fromMs(Date.UTC(year, month, 0))).end;
+  const weeks = [];
+  for (let ymd = start; ymd <= end; ymd = addDays(ymd, 1)) {
+    if (weekdayOf(ymd) === 1) weeks.push([]);
+    const it = itemsOn(d, ymd);
+    weeks[weeks.length - 1].push({
+      ymd,
+      day: Number(ymd.slice(8)),
+      inMonth: ymd.slice(0, 7) === first.slice(0, 7),
+      isToday: ymd === today,
+      ev: it.events.length > 0,
+      mt: it.meetings.length > 0,
+      due: it.todos.some(t => !t.끝냄),
+    });
+  }
+  return weeks;
+}
+
+// 달력 "한 해": 임기 해의 열두 달(12월부터)에 시작하는 행사들. [{ year, month, events }]
+function yearRows(data, year) {
+  const evs = alive(data).일정.filter(r => r.종류 === '행사' && r.날짜).sort(byDate);
+  const rows = [];
+  for (let i = 0; i < 12; i++) {
+    const y = i === 0 ? year : year + 1, m = i === 0 ? 12 : i;
+    const ym = y + '-' + String(m).padStart(2, '0');
+    rows.push({ year: y, month: m, events: evs.filter(r => r.날짜.slice(0, 7) === ym) });
+  }
+  return rows;
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
     todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, termOf,
     fmtMD, fmtDay, fmtRange, fmtLong, fmtTime, dueLabel,
+    alive, homeSections, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
   };
 }

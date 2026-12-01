@@ -87,3 +87,210 @@ test('dueLabel: 지남·오늘·D-n·날짜·완료', () => {
   assert.equal(L.dueLabel('2027-01-03', '2026-12-28').text, 'D-6');
   assert.equal(L.dueLabel('2028-03-01', '2028-02-28').text, 'D-2');
 });
+
+// ── L2 ──
+
+// 시험 자료 만들기. 빈칸은 ''로 채워 시트에서 온 줄과 같은 꼴로 둔다.
+const ev = (id, 이름, 날짜, more = {}) => Object.assign({ id, 종류: '행사', 이름, 날짜, 끝날: '', 시간: '', 장소: '', 지움: '' }, more);
+const mt = (id, 이름, 날짜, more = {}) => Object.assign({ id, 종류: '회의', 이름, 날짜, 끝날: '', 시간: '', 장소: '', 지움: '' }, more);
+const todo = (id, 내용, 기한, more = {}) => Object.assign({ id, 종류: '할일', 내용, 일정id: '', 부모id: '', 기한, 맡은이: '', 끝냄: '', 메모: '', 지움: '' }, more);
+const issue = (id, 내용, 일정id, 메모 = '') => ({ id, 종류: '사안', 내용, 일정id, 부모id: '', 기한: '', 맡은이: '', 끝냄: '', 메모, 지움: '' });
+
+test('alive: 지운 줄과 딸린 줄을 거른다', () => {
+  const data = {
+    일정: [ev('e1', '겨울 수련회', '2027-02-12'), ev('e2', '성탄 합창', '2026-12-20', { 지움: '2026-12-01T10:00:00+09:00' })],
+    항목: [
+      todo('t1', '답사', '2026-12-03', { 일정id: 'e1' }),
+      todo('t2', '반주자 부탁', '2026-12-05', { 일정id: 'e2' }),
+      todo('c1', '체크 하나', '', { 부모id: 't2' }),
+      todo('c2', '체크 둘', '', { 부모id: 't1' }),
+      todo('t3', '지운 할 일', '', { 지움: 'x' }),
+      todo('t4', '없는 일정에 딸림', '', { 일정id: 'gone000000' }),
+    ],
+    회의록: [{ 회의id: 'e2', 본문: '가', 지움: '' }],
+    프로필: [{ id: 'p1', 이름: '하늘' }],
+  };
+  const a = L.alive(data);
+  assert.deepEqual(a.일정.map(r => r.id), ['e1']);
+  assert.deepEqual(a.항목.map(r => r.id), ['t1', 'c2']);
+  assert.deepEqual(a.회의록, []);
+  assert.equal(a.프로필.length, 1);
+  assert.equal(data.일정.length, 2, '받은 자료는 건드리지 않는다');
+});
+
+test('homeSections: 행사 다섯 개, 가장 가까운 것이 첫째, 남은 할 일 수', () => {
+  const data = {
+    일정: [
+      ev('e6', '여섯째', '2027-05-01'), ev('e3', '셋째', '2026-12-24'), ev('e1', '첫째', '2026-12-06'),
+      ev('e5', '다섯째', '2027-02-12'), ev('e2', '둘째', '2026-12-20'), ev('e4', '넷째', '2027-01-01'),
+      ev('e0', '지난 행사', '2026-11-29'),
+    ],
+    항목: [todo('t1', '가', '2026-12-30', { 일정id: 'e1' }), todo('t2', '나', '2026-12-30', { 일정id: 'e1', 끝냄: '2026-11-30' })],
+  };
+  const h = L.homeSections(data, '2026-12-01');
+  assert.deepEqual(h.events.map(e => e.row.id), ['e1', 'e2', 'e3', 'e4', 'e5']);
+  assert.equal(h.events[0].days, 5);
+  assert.equal(h.events[0].left, 1);
+  assert.equal(h.events[1].left, 0);
+});
+
+test('homeSections: 진행 중인 여러 날 행사는 끝날까지 남는다', () => {
+  const data = { 일정: [ev('e1', '겨울 수련회', '2027-02-12', { 끝날: '2027-02-14' })], 항목: [] };
+  assert.equal(L.homeSections(data, '2027-02-14').events.length, 1);
+  assert.equal(L.homeSections(data, '2027-02-15').events.length, 0);
+});
+
+test('homeSections: 할 일 목록이 주일 밤과 월요일 아침에 바뀐다', () => {
+  const data = {
+    일정: [ev('e1', '겨울 수련회', '2027-02-12')],
+    항목: [
+      todo('late', '지난 것', '2026-11-29', { 일정id: 'e1' }),
+      todo('sun', '주일 마감', '2026-12-06', { 일정id: 'e1' }),
+      todo('mon', '다음 월요일', '2026-12-07', { 일정id: 'e1' }),
+      todo('w2', '다음 주 수요일', '2026-12-09', { 일정id: 'e1' }),
+      todo('w3a', '셋째 주 가', '2026-12-14', { 일정id: 'e1' }),
+      todo('w3b', '셋째 주 나', '2026-12-15', { 일정id: 'e1' }),
+      todo('w3c', '셋째 주 다', '2026-12-16', { 일정id: 'e1' }),
+      todo('w3d', '셋째 주 라', '2026-12-17', { 일정id: 'e1' }),
+      todo('w3e', '셋째 주 마', '2026-12-18', { 일정id: 'e1' }),
+      todo('free', '일정 없는 일', ''),
+      todo('done', '끝낸 일', '2026-12-02', { 일정id: 'e1', 끝냄: '2026-11-30' }),
+      todo('c1', '체크 줄', '2026-12-02', { 부모id: 'sun' }),
+    ],
+  };
+  // 주일(12/6): 지난 것·주일 마감·일정 없는 일이 기본, 모자란 두 줄을 가까운 기한으로 채운다.
+  const sun = L.homeSections(data, '2026-12-06');
+  assert.deepEqual(sun.todos.map(x => x.row.id), ['late', 'sun', 'mon', 'w2', 'free']);
+  assert.equal(sun.left, 5);
+  assert.equal(sun.todos[0].ev.이름, '겨울 수련회');
+  assert.equal(sun.todos[4].ev, null);
+  // 월요일(12/7): 새 주. 지난 것 둘(late·sun)과 이번 주 둘, 일정 없는 일 하나.
+  const mon = L.homeSections(data, '2026-12-07');
+  assert.deepEqual(mon.todos.map(x => x.row.id), ['late', 'sun', 'mon', 'w2', 'free']);
+  // 일요일 마감과 월요일 마감을 끝내면, 월요일엔 다음 주 줄로 채워진다.
+  data.항목.find(t => t.id === 'sun').끝냄 = '2026-12-06';
+  data.항목.find(t => t.id === 'mon').끝냄 = '2026-12-06';
+  const mon2 = L.homeSections(data, '2026-12-07');
+  assert.deepEqual(mon2.todos.map(x => x.row.id), ['late', 'w2', 'w3a', 'w3b', 'free']);
+  // 이번 주 마감이 많으면 다섯 줄을 넘어서도 모두 싣는다(채우기만 다섯 줄까지).
+  const wed3 = L.homeSections(data, '2026-12-16');
+  assert.deepEqual(wed3.todos.map(x => x.row.id), ['late', 'w2', 'w3a', 'w3b', 'w3c', 'w3d', 'w3e', 'free']);
+});
+
+test('homeSections: 오늘 끝낸 줄은 남되 남은 일 수에서 빠진다', () => {
+  const data = { 일정: [], 항목: [todo('t1', '가', '2026-12-02'), todo('t2', '나', '2026-12-03', { 끝냄: '2026-12-01' })] };
+  const h = L.homeSections(data, '2026-12-01');
+  assert.equal(h.todos.length, 2);
+  assert.equal(h.left, 1);
+  assert.equal(L.homeSections(data, '2026-12-02').todos.length, 1);
+});
+
+test('homeSections: 일정을 지우면 딸린 할 일이 홈에서도 빠진다', () => {
+  const data = { 일정: [ev('e1', '성탄 합창', '2026-12-20')], 항목: [todo('t1', '반주자 부탁', '2026-12-02', { 일정id: 'e1' })] };
+  assert.equal(L.homeSections(data, '2026-12-01').todos.length, 1);
+  data.일정[0].지움 = '2026-12-01T10:00:00+09:00';
+  const h = L.homeSections(data, '2026-12-01');
+  assert.equal(h.todos.length, 0);
+  assert.equal(h.events.length, 0);
+});
+
+test('homeSections: 다음 회의 하나와 사안 수. 날짜 미정 회의는 아니다', () => {
+  const data = {
+    일정: [mt('m0', '지난 회의', '2026-11-29'), mt('m9', '미정 회의', ''), mt('m2', '나중 회의', '2026-12-13'), mt('m1', '리더회의', '2026-12-06', { 시간: '13:30' })],
+    항목: [issue('i1', '수련회 날짜', 'm1'), issue('i2', '예산', 'm1', '금토일로 정함'), issue('i3', '다른', 'm2')],
+  };
+  const h = L.homeSections(data, '2026-12-01');
+  assert.equal(h.meeting.row.id, 'm1');
+  assert.equal(h.meeting.issues, 2);
+  assert.equal(L.homeSections(data, '2026-12-06').meeting.row.id, 'm1', '회의 당일은 아직 다음 회의');
+  assert.equal(L.homeSections({ 일정: [mt('m9', '미정', '')], 항목: [] }, '2026-12-01').meeting, null);
+});
+
+test('eventsOf: 임기 해, 예정/종료, 11/30·12/1 경계', () => {
+  const data = {
+    일정: [
+      ev('a', '11월 30일 행사', '2026-11-30'), ev('b', '12월 1일 행사', '2026-12-01'),
+      ev('c', '겨울 수련회', '2027-02-12', { 끝날: '2027-02-14' }), ev('d', '임기 끝 행사', '2027-11-30'),
+      ev('e', '다음 임기', '2027-12-01'), ev('f', '12월 행사', '2026-12-20'),
+    ],
+  };
+  const ids = (y, m, t) => L.eventsOf(data, y, m, t).map(x => x.row.id);
+  assert.deepEqual(ids(2026, '예정', '2026-12-01'), ['b', 'f', 'c', 'd']);
+  assert.deepEqual(ids(2026, '종료', '2026-12-01'), []);
+  assert.deepEqual(ids(2025, '종료', '2026-12-01'), ['a']);
+  // 진행 중(수련회 둘째 날)은 예정, 끝난 것은 최근 순.
+  assert.deepEqual(ids(2026, '예정', '2027-02-13'), ['c', 'd']);
+  assert.deepEqual(ids(2026, '종료', '2027-02-15'), ['c', 'f', 'b']);
+  assert.equal(L.eventsOf(data, 2026, '예정', '2026-12-01')[0].days, 0);
+  assert.deepEqual(L.eventTerms(data, '2026-12-01'), [2025, 2026, 2027]);
+  assert.deepEqual(L.eventTerms({ 일정: [] }, '2026-11-30'), [2025]);
+});
+
+test('meetingGroups: 미정·다가오는·지난, 미정 회의는 달력에 없다', () => {
+  const data = {
+    일정: [mt('m1', '지난 회의 가', '2026-11-22'), mt('m2', '지난 회의 나', '2026-11-29'), mt('m3', '미정', ''),
+      mt('m4', '오늘 회의', '2026-12-01', { 시간: '19:00' }), mt('m5', '다음 회의', '2026-12-06')],
+    항목: [issue('i1', '가', 'm3')],
+  };
+  const g = L.meetingGroups(data, '2026-12-01');
+  assert.deepEqual(g.tbd.map(x => x.row.id), ['m3']);
+  assert.equal(g.tbd[0].days, null);
+  assert.equal(g.tbd[0].issues, 1);
+  assert.deepEqual(g.upcoming.map(x => x.row.id), ['m4', 'm5']);
+  assert.deepEqual(g.past.map(x => x.row.id), ['m2', 'm1']);
+  const cells = L.monthGrid(data, 2026, 12, '2026-12-01').flat();
+  assert.equal(cells.filter(c => c.mt).length, 2);
+  const nov = L.monthGrid(data, 2026, 11, '2026-12-01').flat();
+  // 11월 칸의 끝 주에는 12월 첫 주가 함께 든다.
+  assert.deepEqual(nov.filter(c => c.mt && c.inMonth).map(c => c.ymd), ['2026-11-22', '2026-11-29']);
+});
+
+test('monthGrid: 월요일 시작, 앞뒤 달 채움, 점 셋', () => {
+  const data = {
+    일정: [ev('e1', '겨울 수련회', '2027-01-30', { 끝날: '2027-02-01' })],
+    항목: [todo('t1', '가', '2027-01-04'), todo('t2', '나', '2027-01-05', { 끝냄: '2027-01-01' })],
+  };
+  const weeks = L.monthGrid(data, 2027, 1, '2027-01-04');
+  // 2027-01-01은 금요일 → 첫 칸은 2026-12-28(월). 1월 31일이 주일이라 끝 칸이다.
+  assert.equal(weeks[0][0].ymd, '2026-12-28');
+  assert.equal(weeks[0][0].inMonth, false);
+  assert.equal(weeks[0][4].ymd, '2027-01-01');
+  assert.equal(weeks.at(-1)[6].ymd, '2027-01-31');
+  assert.ok(weeks.every(w => w.length === 7));
+  const cell = ymd => weeks.flat().find(c => c.ymd === ymd);
+  assert.equal(cell('2027-01-04').isToday, true);
+  assert.equal(cell('2027-01-04').due, true);
+  assert.equal(cell('2027-01-05').due, false, '끝낸 마감은 점이 없다');
+  // 여러 날 행사는 달을 넘어 기간 내내.
+  assert.deepEqual(weeks.flat().filter(c => c.ev).map(c => c.ymd), ['2027-01-30', '2027-01-31']);
+  const feb27 = L.monthGrid(data, 2027, 2, '2027-01-04').flat();
+  assert.deepEqual(feb27.filter(c => c.ev).map(c => c.ymd), ['2027-02-01']);
+  // 윤년 2월: 2028-02-29(화)가 있고, 2월 1일(화) 앞은 1월 31일(월)부터.
+  const feb = L.monthGrid({ 일정: [], 항목: [] }, 2028, 2, '2028-02-29').flat();
+  assert.equal(feb[0].ymd, '2028-01-31');
+  assert.ok(feb.some(c => c.ymd === '2028-02-29' && c.inMonth && c.isToday));
+  assert.equal(feb.at(-1).ymd, '2028-03-05');
+});
+
+test('dayItems: 그날 행사·회의·마감(끝낸 것 포함)', () => {
+  const data = {
+    일정: [ev('e1', '겨울 수련회', '2027-02-12', { 끝날: '2027-02-14' }), mt('m1', '리더회의', '2027-02-13'), mt('m2', '미정', '')],
+    항목: [todo('t1', '가', '2027-02-13'), todo('t2', '나', '2027-02-13', { 끝냄: '2027-02-10' }), todo('c1', '체크', '2027-02-13', { 부모id: 't1' })],
+  };
+  const it = L.dayItems(data, '2027-02-13');
+  assert.deepEqual(it.events.map(r => r.id), ['e1']);
+  assert.deepEqual(it.meetings.map(r => r.id), ['m1']);
+  assert.deepEqual(it.todos.map(r => r.id), ['t1', 't2']);
+  const empty = L.dayItems(data, '2027-02-15');
+  assert.equal(empty.events.length + empty.meetings.length + empty.todos.length, 0);
+});
+
+test('yearRows: 12월부터 11월까지 열두 달', () => {
+  const data = { 일정: [ev('a', '11월 30일', '2026-11-30'), ev('b', '성탄', '2026-12-24'), ev('c', '수련회', '2027-02-12'), ev('d', '임기 끝', '2027-11-30'), mt('m', '회의', '2027-02-01')] };
+  const rows = L.yearRows(data, 2026);
+  assert.equal(rows.length, 12);
+  assert.deepEqual([rows[0].year, rows[0].month], [2026, 12]);
+  assert.deepEqual([rows[11].year, rows[11].month], [2027, 11]);
+  assert.deepEqual(rows.flatMap(r => r.events.map(e => e.id)), ['b', 'c', 'd']);
+  assert.deepEqual(rows[2].events.map(e => e.id), ['c']);
+});
