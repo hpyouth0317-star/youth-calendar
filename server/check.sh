@@ -199,6 +199,95 @@ check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","photo":"'"$PHOTO"'"}'
 check "$(call '{"action":"profiles"}' | jget "o.profiles.find(p=>p.id==='$A_ID').사진.length")" "40000" "시트 칸에 4만 자가 그대로 들어갔다"
 check "$(call '{"action":"saveProfile","key":"'"$A_KEY"'","photo":"a1"}' | jget 'o.ok')" "true" "사진을 동물로 되돌림"
 
+# ── S4 save ──────────────────────────────────────────
+# 시험 줄의 id는 돌릴 때마다 새로 만든다(영어 소문자·숫자 10자). 끝에 모두 '지움'으로 정리한다.
+nid() { node -e "process.stdout.write(require('crypto').randomBytes(8).toString('hex').slice(0,10))"; }
+save() { call '{"action":"save","key":"'"$A_KEY"'","tabs":'"$1"'}'; }
+LOAD=
+reload() { LOAD=$(call '{"action":"load","key":"'"$A_KEY"'"}'); }
+lget() { echo "$LOAD" | jget "$1"; }
+CLEAN_E=(); CLEAN_I=(); CLEAN_M=()
+
+echo "── 6. save: 행사 하나와 할 일 셋, 체크리스트 둘을 한 번에"
+E=$(nid); T1=$(nid); T2=$(nid); T3=$(nid); C1=$(nid); C2=$(nid)
+CLEAN_E+=("$E"); CLEAN_I+=("$T1" "$T2" "$T3" "$C1" "$C2")
+R=$(save '{"일정":[{"id":"'$E'","종류":"행사","이름":"시험 겨울 수련회","날짜":"2027-01-15","끝날":"2027-01-17","장소":"시험 수양관"}],
+ "항목":[{"id":"'$C1'","종류":"할일","내용":"이불","부모id":"'$T1'"},{"id":"'$C2'","종류":"할일","내용":"손전등","부모id":"'$T1'"},
+ {"id":"'$T1'","종류":"할일","내용":"준비물 챙기기","일정id":"'$E'","기한":"2027-01-10","맡은이":"'$A_ID','$B_ID'"},
+ {"id":"'$T2'","종류":"할일","내용":"숙소 예약","일정id":"'$E'"},{"id":"'$T3'","종류":"할일","내용":"차량 정하기","일정id":"'$E'"}]}')
+check "$(echo "$R" | jget 'o.ok+","+o.count')" "true,6" "여섯 줄이 한 번에 저장된다"
+AT1=$(echo "$R" | jget 'o.at')
+reload
+check "$(lget "o.tabs['항목'].filter(r=>['$T1','$T2','$T3'].includes(r.id)&&r.일정id==='$E').length")" "3" "할 일 셋이 행사를 가리킨다"
+check "$(lget "o.tabs['항목'].filter(r=>['$C1','$C2'].includes(r.id)&&r.부모id==='$T1').length")" "2" "체크리스트 둘이 할 일을 가리킨다"
+check "$(lget "o.tabs['일정'].find(r=>r.id==='$E').고친이")" "$A_ID" "고친이는 서버가 적은 열쇠의 프로필"
+check "$(lget "o.tabs['기록'].filter(r=>r.때==='$AT1'&&r.무엇==='더함').map(r=>r.대상id).sort().join(',')")" \
+  "$(printf '%s\n' "$E" "$T1" "$T2" "$T3" | sort | paste -sd,)" "더함 기록은 행사와 할 일만(체크리스트 줄은 기록 안 함)"
+
+echo "── 7. save: 있는 줄의 기한만 보내면 그 칸만 바뀐다"
+R=$(save '{"항목":[{"id":"'$T1'","기한":"2027-01-12","고친이":"'$B_ID'"}]}')
+AT2=$(echo "$R" | jget 'o.at')
+reload
+check "$(lget "(r=>[r.기한,r.내용,r.맡은이,r.일정id].join('|'))(o.tabs['항목'].find(r=>r.id==='$T1'))")" "2027-01-12|준비물 챙기기|$A_ID,$B_ID|$E" "기한만 바뀌고 나머지는 그대로"
+check "$(lget "(r=>r.고친때+'|'+r.고친이)(o.tabs['항목'].find(r=>r.id==='$T1'))")" "$AT2|$A_ID" "고친때가 새로 적히고, 보낸 고친이는 버린다"
+check "$(lget "o.tabs['기록'].filter(r=>r.때==='$AT2'&&r.대상id==='$T1').map(r=>r.무엇+':'+r.바뀐칸).join()")" "고침:기한" "기록에 고침·바뀐칸 기한"
+R=$(save '{"항목":[{"id":"'$T2'","끝냄":"2027-01-05"}]}')
+reload
+check "$(lget "o.tabs['기록'].filter(r=>r.대상id==='$T2').map(r=>r.무엇).pop()")" "끝냄" "끝냄만 바꾸면 기록에 끝냄"
+
+echo "── 8. =·+·-·@로 시작하는 글은 글자 그대로"
+F=$(nid); CLEAN_I+=("$F")
+save '{"항목":[{"id":"'$F'","종류":"할일","내용":"=1+1"}]}' > /dev/null
+save '{"항목":[{"id":"'$C2'","내용":"@SUM(1)"},{"id":"'$C1'","내용":"+82"},{"id":"'$T3'","내용":"-3 차량"},{"id":"'$T2'","내용":"'"'"'따옴표로 시작"}]}' > /dev/null
+reload
+check "$(lget "o.tabs['항목'].find(r=>r.id==='$F').내용")" "=1+1" "=1+1이 수식이 되지 않는다"
+check "$(lget "['$C2','$C1','$T3','$T2'].map(i=>o.tabs['항목'].find(r=>r.id===i).내용).join('|')")" "@SUM(1)|+82|-3 차량|'따옴표로 시작" "@·+·-·작은따옴표로 시작하는 글도 그대로"
+
+echo "── 9. 꼴이 틀린 줄이 하나라도 섞이면 아무것도 쓰지 않는다"
+N1=$(nid); N2=$(nid)
+R=$(save '{"일정":[{"id":"'$N1'","종류":"행사","이름":"시험 섞임","날짜":"2027-01-20"}],"항목":[{"id":"'$N2'","종류":"할일","내용":"섞임","기한":"2027-02-30"}]}')
+check "$(echo "$R" | jget 'o.error+","+o.field')" "invalid,기한" "없는 날(2월 30일)이 섞이면 invalid"
+reload
+check "$(lget "o.tabs['일정'].some(r=>r.id==='$N1')||o.tabs['항목'].some(r=>r.id==='$N2')")" "false" "함께 보낸 맞는 줄도 쓰이지 않았다"
+check "$(save '{"일정":[{"id":"'$N1'","종류":"행사","이름":"날짜 없음"}]}' | jget 'o.field')" "날짜" "날짜 없는 행사"
+check "$(save '{"일정":[{"id":"'$N1'","종류":"행사","이름":"거꾸로","날짜":"2027-01-20","끝날":"2027-01-19"}]}' | jget 'o.field')" "끝날" "끝날이 날짜보다 앞섬"
+check "$(save '{"일정":[{"id":"'$N1'","종류":"회의","이름":"시간","시간":"14:35"}]}' | jget 'o.field')" "시간" "10분 단위가 아닌 시간"
+check "$(save '{"일정":[{"id":"'$N1'","종류":"모임","이름":"종류"}]}' | jget 'o.field')" "종류" "정해지지 않은 종류"
+check "$(save '{"항목":[{"id":"'$N2'","종류":"사안","내용":"회의 없는 사안"}]}' | jget 'o.field')" "일정id" "회의를 가리키지 않는 사안"
+check "$(save '{"항목":[{"id":"'$N2'","종류":"할일","내용":"x","맡은이":"nosuchid00"}]}' | jget 'o.field')" "맡은이" "없는 프로필을 맡은이로"
+check "$(save '{"항목":[{"id":"'$N2'","종류":"할일","내용":"x","부모id":"nosuchid00"}]}' | jget 'o.field')" "부모id" "없는 부모"
+check "$(save '{"항목":[{"id":"BADID","종류":"할일","내용":"x"}]}' | jget 'o.field')" "id" "꼴이 틀린 id"
+check "$(save '{"항목":[{"id":"'$N2'","종류":"할일","내용":"x","비밀":"x"}]}' | jget 'o.field')" "비밀" "없는 칸 이름"
+check "$(save '{"프로필":[{"id":"'$N2'"}]}' | jget 'o.error')" "tabs" "save로 프로필 탭 쓰기"
+check "$(save '{"항목":[{"id":"'$N2'","종류":"할일","내용":"'"$(printf 'x%.0s' $(seq 201))"'"}]}' | jget 'o.field')" "내용" "201자 내용"
+check "$(call '{"action":"save","tabs":{"항목":[]}}' | jget 'o.error')" "auth" "열쇠 없이 save"
+[ -n "$INGEST" ] && check "$(call '{"action":"save","key":"'"$INGEST"'","tabs":{"항목":[{"id":"'$T1'","내용":"x"}]}}' | jget 'o.error')" "denied" "넣기 열쇠로 save"
+
+echo "── 10. 회의록: 새 회의와 회의록을 한 번에, 본문 고치기, 지우기와 되살리기"
+M=$(nid); CLEAN_E+=("$M"); CLEAN_M+=("$M")
+R=$(save '{"일정":[{"id":"'$M'","종류":"회의","이름":"시험 리더회의","날짜":"2026-11-29","시간":"14:30"}],"회의록":[{"회의id":"'$M'","본문":"첫 문단\n\n둘째 문단"}]}')
+check "$(echo "$R" | jget 'o.ok+","+o.count')" "true,2" "회의 한 줄과 회의록 한 줄이 함께 생긴다"
+R=$(save '{"회의록":[{"회의id":"'$M'","본문":"고친 본문"}]}')
+AT3=$(echo "$R" | jget 'o.at')
+reload
+check "$(lget "o.tabs['회의록'].find(r=>r.회의id==='$M').본문")" "고친 본문" "본문만 고쳐진다"
+check "$(lget "(r=>[r.때,r.탭,r.무엇,r.이름,r.바뀐칸].join(':'))(o.tabs['기록'].filter(r=>r.대상id==='$M'&&r.탭==='회의록').pop())")" "$AT3:회의록:고침:시험 리더회의:본문" "기록에 탭 회의록·고침, 이름은 회의 이름"
+save '{"회의록":[{"회의id":"'$M'","지움":"y"}]}' > /dev/null
+reload
+check "$(lget "[o.tabs['회의록'].some(r=>r.회의id==='$M'),o.tabs['일정'].some(r=>r.id==='$M')].join()")" "false,true" "회의록만 숨고 회의는 남는다"
+check "$(lget "o.tabs['기록'].filter(r=>r.대상id==='$M'&&r.탭==='회의록').map(r=>r.무엇).pop()")" "지움" "기록에 회의록 지움"
+save '{"회의록":[{"회의id":"'$M'","지움":"","본문":"다시 쓴 본문"}]}' > /dev/null
+reload
+check "$(lget "o.tabs['회의록'].find(r=>r.회의id==='$M').본문")" "다시 쓴 본문" "지움을 비우면 돌아온다"
+check "$(save '{"회의록":[{"회의id":"'$M'","본문":" \n "}]}' | jget 'o.field')" "본문" "빈 본문은 거절"
+check "$(save '{"회의록":[{"회의id":"'$E'","본문":"행사에 회의록"}]}' | jget 'o.field')" "회의id" "회의가 아닌 일정을 가리키는 회의록은 거절"
+
+# ── 정리: 이번에 만든 시험 줄을 모두 '지움'으로 (설계서 5절: 줄을 정말로 지우지 않는다)
+J=$(node -e "const [e,i,m]=process.argv.slice(1).map(s=>s.split(' ').filter(Boolean));
+const g=a=>a.map(id=>({id,지움:'y'}));
+process.stdout.write(JSON.stringify({일정:g(e),항목:g(i),회의록:m.map(회의id=>({회의id,지움:'y'}))}))" "${CLEAN_E[*]}" "${CLEAN_I[*]}" "${CLEAN_M[*]}")
+check "$(save "$J" | jget 'o.ok')" "true" "만든 시험 줄을 모두 지움으로 정리"
+
 echo
 for n in "${notes[@]}"; do echo "참고: $n"; done
 echo "참고: 비밀번호 다시 정하기는 시트 '프로필' 탭에서 $A_NAME 줄의 '비밀번호' 칸을 비우고 다시 돌리면 본다."

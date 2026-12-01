@@ -35,7 +35,7 @@ function setup() {
 
 const HANDLERS = {
   profiles: profiles_, addProfile: addProfile_, enter: enter_, load: load_, saveProfile: saveProfile_,
-  checkInvite: checkInvite_,
+  checkInvite: checkInvite_, save: save_,
 };
 
 const MAX_PROFILES = 12;   // 링크를 아는 사람이 마구 만드는 일을 막는 값싼 둑(설계서 4절)
@@ -43,6 +43,11 @@ const MAX_TRIES = 5;       // 5번 틀리면
 const LOCK_SECONDS = 300;  // 5분 막는다
 const INVITE_TRIES = 10;   // 초대코드를 서버 전체에서 10분 안에 10번 틀리면
 const INVITE_SECONDS = 600; // 10분 동안 프로필 만들기를 막는다
+
+// save·ingest가 받는 탭과 그 탭의 열쇠 칸. 회의록은 회의 하나에 줄 하나라 회의id가 열쇠다.
+const WRITABLE = { '일정': 'id', '항목': 'id', '회의록': '회의id' };
+const MAX_ROWS = 100;
+const MAX_LEN = { 이름: 60, 장소: 60, 내용: 200, 메모: 500, 본문: 20000 };
 
 // 주소 하나가 JSON을 받아 JSON으로 답한다. 화면은 미리 묻는 요청이 생기지 않게 text/plain으로 보낸다.
 function doPost(e) {
@@ -185,6 +190,153 @@ function saveProfile_(req) {
   });
 }
 
+// 기기 열쇠. { key, tabs: { 일정: [줄…], 항목: [줄…], 회의록: [줄…] } }
+// 줄은 { 칸이름: 글자 }. 열쇠 칸이 있는 줄이면 보낸 칸만 덮고, 없으면 새 줄을 만든다.
+function save_(req) {
+  const who = whoIs_(req.key);
+  if (!who) return fail_('auth');
+  // 넣기 열쇠는 새 줄만 넣는다. 고치기·지우기 길인 save는 열어 주지 않는다(설계서 6절).
+  if (who.ingest) return fail_('denied');
+  return write_(req.tabs, who.me, false);
+}
+
+// save와 ingest가 함께 쓴다. onlyNew면 있는 줄과 지움 값을 거절한다.
+// 하나라도 어긋나면 아무것도 쓰지 않는다. 그래서 검사를 모두 마친 뒤에 쓴다.
+function write_(tabs, me, onlyNew) {
+  if (!tabs || typeof tabs !== 'object' || Array.isArray(tabs)) return bad_('tabs');
+  let count = 0;
+  for (const [tab, list] of Object.entries(tabs)) {
+    if (!WRITABLE[tab] || !Array.isArray(list)) return bad_('tabs', tab);
+    count += list.length;
+  }
+  if (count < 1 || count > MAX_ROWS) return bad_('rows');
+
+  return withLock_(() => {
+    const t = {};
+    const view = {}; // 탭마다 열쇠 → 이번 저장이 끝난 뒤의 줄. 같은 요청에서 만드는 줄을 가리킬 수 있게.
+    for (const tab of Object.keys(WRITABLE)) {
+      t[tab] = table_(tab);
+      view[tab] = new Map(t[tab].rows.map(r => [r[WRITABLE[tab]], r]));
+    }
+    const profileIds = new Set(rows_('프로필').map(p => p.id));
+    const stamp = now_();
+    const plan = [];
+
+    // 1. 칸 이름과 열쇠를 보고, 있는 줄과 합친다.
+    for (const tab of Object.keys(WRITABLE)) {
+      const K = WRITABLE[tab];
+      for (const [n, sent] of (tabs[tab] || []).entries()) {
+        if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return bad_('invalid', tab, n);
+        for (const [col, v] of Object.entries(sent)) {
+          if (!TABS[tab].includes(col) || typeof v !== 'string') return bad_('invalid', tab, n, col);
+        }
+        const key = sent[K];
+        if (!/^[a-z0-9]{10}$/.test(key || '') || plan.some(q => q.tab === tab && q.key === key)) {
+          return bad_('invalid', tab, n, K);
+        }
+        const i = t[tab].rows.findIndex(r => r[K] === key);
+        // 지운 줄도 "있는 줄"이다. 같은 회의에 회의록을 다시 쓰면 그 줄을 되살려 덮는다(설계서 5절).
+        if (onlyNew && i >= 0) return bad_('exists', tab, n, K);
+        if (onlyNew && sent.지움) return bad_('invalid', tab, n, '지움');
+        const before = i >= 0 ? t[tab].rows[i] : null;
+        const row = Object.assign({}, before || {}, sent);
+        // 고친이·고친때는 보낸 값을 버리고 서버가 적는다.
+        row.고친이 = before ? before.고친이 : '';
+        row.고친때 = before ? before.고친때 : '';
+        // 지움에는 지운 시각을 서버가 적는다. 이미 지운 줄은 처음 지운 때를 둔다.
+        if (sent.지움 !== undefined) row.지움 = sent.지움 ? (before && before.지움) || stamp : '';
+        plan.push({ tab, key, n, i, before, row });
+        view[tab].set(key, row);
+      }
+    }
+
+    // 2. 합친 줄을 검사한다. 보낸 칸만이 아니라 줄 전체가 규칙에 맞아야 한다.
+    for (const q of plan) {
+      const col = badRow_(q.tab, q.row, view, profileIds);
+      if (col) return bad_('invalid', q.tab, q.n, col);
+    }
+
+    // 3. 쓰고, 바뀐 줄마다 기록을 남긴다.
+    const add = { '일정': [], '항목': [], '회의록': [] };
+    const logs = [];
+    let written = 0;
+    for (const q of plan) {
+      const cols = TABS[q.tab].filter(c => c !== '고친이' && c !== '고친때');
+      const changed = q.before ? cols.filter(c => (q.row[c] || '') !== (q.before[c] || '')) : null;
+      if (changed && !changed.length) continue; // 바뀐 것이 없으면 쓰지도 기록하지도 않는다
+      q.row.고친이 = me;
+      q.row.고친때 = stamp;
+      if (q.before) {
+        t[q.tab].rows[q.i] = q.row;
+        writeRow_(t[q.tab], q.i);
+      } else {
+        add[q.tab].push(q.row);
+      }
+      written++;
+      // 체크리스트 줄은 기록하지 않는다. 알림이 시끄러워진다(설계서 5절).
+      if (q.tab === '항목' && q.row.부모id) continue;
+      let what = '더함';
+      let cols2 = '';
+      if (changed) {
+        if (changed.includes('지움') && q.row.지움) what = '지움';
+        else if (q.tab === '항목' && changed.length === 1 && changed[0] === '끝냄' && q.row.끝냄) what = '끝냄';
+        else { what = '고침'; cols2 = changed.join(','); }
+      }
+      const label = q.tab === '일정' ? q.row.이름 : q.tab === '항목' ? q.row.내용 : view['일정'].get(q.key).이름;
+      logs.push({ 때: stamp, 누가: me, 무엇: what, 탭: q.tab, 대상id: q.key,
+        이름: String(label || '').replace(/\s+/g, ' ').slice(0, 60), 바뀐칸: cols2 });
+    }
+    for (const tab of Object.keys(add)) appendRows_(tab, add[tab]);
+    appendRows_('기록', logs);
+    return { ok: true, count: written, at: stamp };
+  });
+}
+
+// 줄 하나가 설계서 5·6절의 꼴에 맞는지 본다. 어긋난 칸 이름을, 맞으면 ''를 돌려준다.
+function badRow_(tab, r, view, profileIds) {
+  const ymd = v => !v || isDate_(v);
+  for (const [col, max] of Object.entries(MAX_LEN)) if ((r[col] || '').length > max) return col;
+  if (tab === '일정') {
+    if (r.종류 !== '행사' && r.종류 !== '회의') return '종류';
+    if (!(r.이름 || '').trim()) return '이름';
+    if (!ymd(r.날짜)) return '날짜';
+    if (!ymd(r.끝날)) return '끝날';
+    if (r.시간 && !/^([01]\d|2[0-3]):[0-5]0$/.test(r.시간)) return '시간';
+    if (r.종류 === '행사' && !r.날짜) return '날짜';
+    if (r.끝날 && r.날짜 && r.끝날 < r.날짜) return '끝날';
+  } else if (tab === '항목') {
+    if (r.종류 !== '할일' && r.종류 !== '사안') return '종류';
+    if (!(r.내용 || '').trim()) return '내용';
+    if (!ymd(r.기한)) return '기한';
+    if (!ymd(r.끝냄)) return '끝냄';
+    // 사안은 회의에 딸린다. 할 일은 행사·회의 어느 쪽에 딸려도, 안 딸려도 된다.
+    const ev = r.일정id ? view['일정'].get(r.일정id) : null;
+    if (r.일정id && !ev) return '일정id';
+    if (r.종류 === '사안' && (!ev || ev.종류 !== '회의')) return '일정id';
+    // 체크리스트 줄은 할 일 아래에만 단다.
+    if (r.부모id) {
+      const parent = view['항목'].get(r.부모id);
+      if (r.종류 !== '할일' || r.부모id === r.id || !parent || parent.종류 !== '할일') return '부모id';
+    }
+    if (r.맡은이 && !r.맡은이.split(',').every(id => profileIds.has(id))) return '맡은이';
+  } else {
+    const meeting = view['일정'].get(r.회의id);
+    if (!meeting || meeting.종류 !== '회의') return '회의id';
+    if (!(r.본문 || '').trim()) return '본문';
+  }
+  return '';
+}
+
+// 'YYYY-MM-DD'이고 실제로 있는 날인가. 2월 30일 같은 것을 거른다.
+function isDate_(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
+}
+
+// 꼴이 어긋난 까닭. 화면과 시험이 어느 줄의 어느 칸인지 알 수 있게 탭·줄 번호·칸을 함께 싣는다.
+function bad_(error, tab, row, field) {
+  return { ok: false, error, tab, row, field };
+}
+
 // 이름은 앞뒤 빈칸을 뗀 뒤 1~8자. 겹침은 잠근 뒤에 따로 본다.
 function badName_(name) {
   return name.length >= 1 && name.length <= 8 ? '' : 'name';
@@ -289,16 +441,23 @@ function rows_(name) {
   return table_(name).rows;
 }
 
-// 쓰기는 모두 아래 셋을 거친다. 서식을 먼저 일반 텍스트로 두고 값을 쓴다.
-// 그래야 해시·id가 숫자로 읽히지 않고, =·+·-·@로 시작하는 글이 수식이 되지 않는다(설계서 5절).
+// 쓰기는 모두 아래 셋을 거친다. 서식을 먼저 일반 텍스트로 두고 값을 쓴다. 해시·id가 숫자로 읽히지 않게.
+// 일반 텍스트 서식만으로는 =로 시작하는 글이 수식이 된다(시험 서버에서 =1+1이 2가 됨, 설계서 18절 사실 확인 7번).
+// 그래서 =·+·-·@로 시작하는 글 앞에 작은따옴표를 붙인다. 시트는 그 따옴표를 "글로 둔다"는 표시로 읽고 보이지 않는다.
+// 작은따옴표로 시작하는 글도 같은 까닭으로 따옴표를 하나 더 붙여야 첫 따옴표가 사라지지 않는다.
 // 칸 자리는 시트의 실제 머리글로 찾는다. 사람이 시트에서 칸 순서를 바꿔도 엉뚱한 칸에 쓰지 않게.
+function asText_(v) {
+  const s = v === undefined ? '' : String(v);
+  return /^[=+\-@']/.test(s) ? "'" + s : s;
+}
+
 function writeCell_(t, i, col, value) {
-  t.sh.getRange(i + 2, t.head.indexOf(col) + 1).setNumberFormat('@').setValue(String(value));
+  t.sh.getRange(i + 2, t.head.indexOf(col) + 1).setNumberFormat('@').setValue(asText_(value));
   t.rows[i][col] = String(value);
 }
 
 function writeRow_(t, i) {
-  const row = t.head.map(h => (t.rows[i][h] === undefined ? '' : String(t.rows[i][h])));
+  const row = t.head.map(h => asText_(t.rows[i][h]));
   t.sh.getRange(i + 2, 1, 1, row.length).setNumberFormat('@').setValues([row]);
 }
 
@@ -306,7 +465,7 @@ function appendRows_(name, objs) {
   if (!objs.length) return;
   const sh = sheet_(name);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
-  const rows = objs.map(o => head.map(h => (o[h] === undefined ? '' : String(o[h]))));
+  const rows = objs.map(o => head.map(h => asText_(o[h])));
   const at = sh.getLastRow() + 1;
   // 시트 끝(처음엔 1000줄)을 넘으면 줄을 늘린다. 기록 탭은 해마다 자란다.
   const short = at + rows.length - 1 - sh.getMaxRows();
