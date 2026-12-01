@@ -40,7 +40,10 @@ const HANDLERS = {
 
 const MAX_PROFILES = 12;   // 링크를 아는 사람이 마구 만드는 일을 막는 값싼 둑(설계서 4절)
 const MAX_TRIES = 5;       // 5번 틀리면
-const LOCK_SECONDS = 300;  // 5분 막는다
+// 잠글 때마다 길어진다: 5분 → 30분 → 2시간 → 그 뒤로는 24시간(사용자 결정 2026-12-01).
+// 맞는 비밀번호로 들어오거나 비밀번호를 다시 정하면 처음 단계로 돌아간다.
+const LOCK_STEPS = [300, 1800, 7200, 86400];
+const TRY_FORGET = 300;    // 잠기기 전 틀린 횟수는 마지막 틀림에서 5분 지나면 잊는다
 const INVITE_TRIES = 10;   // 초대코드를 서버 전체에서 10분 안에 10번 틀리면
 const INVITE_SECONDS = 600; // 10분 동안 프로필 만들기를 막는다
 
@@ -48,16 +51,22 @@ const INVITE_SECONDS = 600; // 10분 동안 프로필 만들기를 막는다
 const WRITABLE = { '일정': 'id', '항목': 'id', '회의록': '회의id' };
 const MAX_ROWS = 100;
 const MAX_LEN = { 이름: 60, 장소: 60, 내용: 200, 메모: 500, 본문: 20000 };
+// 본문 글자 수 상한. 사진 4만 5천 자, 회의록 2만 자 몇 개, 100줄이 넉넉히 들어간다.
+const MAX_BODY = 300000;
 
 // 주소 하나가 JSON을 받아 JSON으로 답한다. 화면은 미리 묻는 요청이 생기지 않게 text/plain으로 보낸다.
 function doPost(e) {
   let res;
   try {
-    const req = JSON.parse(e.postData.contents);
-    const fn = Object.prototype.hasOwnProperty.call(HANDLERS, req.action) ? HANDLERS[req.action] : null;
+    const body = e && e.postData && e.postData.contents;
+    if (typeof body !== 'string' || body.length > MAX_BODY) throw new Error('size');
+    const req = JSON.parse(body);
+    // action은 글자여야 한다. ["load"] 같은 배열이 글자로 바뀌어 통과하지 않게.
+    const fn = typeof req.action === 'string' && Object.prototype.hasOwnProperty.call(HANDLERS, req.action) ? HANDLERS[req.action] : null;
     res = fn ? fn(req) : fail_('action');
   } catch (err) {
-    console.error(err);
+    // 오류 종류만 남긴다. 메시지에는 요청 본문 일부(열쇠·비밀번호)가 섞일 수 있다.
+    console.error('doPost: ' + (err && err.message === 'setup' ? 'setup' : err && err.name));
     // 'setup'은 탭이나 SECRET이 없을 때다(INVITE_CODE·INGEST_PROFILE이 없을 때도 그 요청이 setup을 돌려준다).
     // 그 밖의 속사정은 답에 싣지 않는다.
     res = fail_(err && err.message === 'setup' ? 'setup' : 'bad');
@@ -70,7 +79,7 @@ function doPost(e) {
 // 열쇠 없음. 비밀번호 해시는 싣지 않고, 정해져 있는지만 알린다.
 function profiles_() {
   const list = rows_('프로필').filter(p => !p.지움)
-    .map(p => ({ id: p.id, 이름: p.이름, 사진: p.사진, hasPin: !!p.비밀번호 }));
+    .map(p => ({ id: p.id, 이름: p.이름, 사진: p.사진, hasPin: hasPin_(p) }));
   return { ok: true, profiles: list };
 }
 
@@ -78,7 +87,7 @@ function profiles_() {
 // 처음 만들 때는 초대코드(스크립트 속성 INVITE_CODE)가 맞아야 한다(사용자 결정 2026-12-01).
 // 틀리면 { error:'invite' }, 서버 전체로 너무 많이 틀렸으면 { error:'locked', until }.
 function addProfile_(req) {
-  const name = String(req.name || '').trim();
+  const name = trimmed_(req.name);
   const pin = String(req.pin || '');
   const photo = String(req.photo || '');
   const bad = badName_(name) || (/^\d{4}$/.test(pin) ? '' : 'pin') || badPhoto_(photo);
@@ -115,6 +124,7 @@ function inviteCode_() {
 }
 
 // 초대코드를 견준다. 맞으면 null, 틀리거나 막혔으면 돌려줄 답.
+// 둘을 각각 SECRET으로 HMAC한 뒤 견준다. 길이가 달라도 같은 길이의 글자를 끝까지 견주게 된다(설계서 4절).
 // 프로필마다가 아니라 서버 전체로 센다. 맞힐 대상이 코드 하나뿐이기 때문이다.
 // 첫 틀림부터 10분 안에 10번이면 10분 막는다. 막힌 동안은 맞는 코드도 받지 않는다.
 // ponytail: CacheService는 드물게 먼저 비워질 수 있다. 그러면 횟수가 처음부터 다시 센다. 5명이 쓰는 앱이라 받아들인다.
@@ -124,7 +134,7 @@ function inviteFails_(sent, code) {
   let st = JSON.parse(cache.get('invite') || 'null');
   if (st && st.until && now < st.until) return { ok: false, error: 'locked', until: timeText_(st.until) };
   if (!st || st.until || now - st.start > INVITE_SECONDS * 1000) st = { n: 0, start: now };
-  if (sameText_(sent, code)) return null;
+  if (sameText_(hmacHex_('invite|' + sent), hmacHex_('invite|' + code))) return null;
   st.n++;
   if (st.n >= INVITE_TRIES) st.until = now + INVITE_SECONDS * 1000;
   cache.put('invite', JSON.stringify(st), INVITE_SECONDS * 2);
@@ -133,6 +143,7 @@ function inviteFails_(sent, code) {
 
 // 열쇠 없음. { id, pin } → { id, key }
 // 틀리면 { error:'wrong', left: 남은 횟수 }, 막혔으면 { error:'locked', until: 풀리는 때 }.
+// 없는 프로필·지운 프로필이면 left 없이 { error:'wrong' }.
 // 비밀번호 칸이 빈 프로필(관리자가 비움)은 받은 4자리를 새 비밀번호로 정한다(설계서 4절).
 function enter_(req) {
   const id = String(req.id || '');
@@ -143,26 +154,33 @@ function enter_(req) {
     const i = t.rows.findIndex(r => r.id === id && !r.지움);
     if (i < 0) return fail_('wrong');
     const p = t.rows[i];
-    if (!p.비밀번호) {
+    // 횟수와 잠금 단계는 프로필마다 스크립트 속성 'tries:id'에 { n, at, until, step }로 둔다.
+    // 캐시는 저절로 비워져 단계가 사라질 수 있어 쓰지 않는다.
+    const props = PropertiesService.getScriptProperties();
+    const pk = 'tries:' + id;
+    if (!hasPin_(p)) {
       if (!/^\d{4}$/.test(pin)) return fail_('pin');
       const hash = pinHash_(id, pin);
       writeCell_(t, i, '비밀번호', hash);
+      props.deleteProperty(pk);
       return { ok: true, id, key: deviceKey_(id, hash) };
     }
-    // 횟수는 프로필마다 CacheService에 { n: 틀린 수, until: 풀리는 때(ms) }로 둔다.
-    const cache = CacheService.getScriptCache();
-    const ck = 'tries:' + id;
     const now = Date.now();
-    let st = JSON.parse(cache.get(ck) || '{"n":0}');
+    let st = JSON.parse(props.getProperty(pk) || '{}');
     if (st.until && now < st.until) return { ok: false, error: 'locked', until: timeText_(st.until) };
-    if (st.until) st = { n: 0 };
+    // 잠금이 풀렸거나 마지막 틀림에서 오래 지났으면 횟수만 새로 센다. 단계는 둔다.
+    if (st.until || now - (st.at || 0) > TRY_FORGET * 1000) st = { n: 0, step: st.step || 0 };
     if (/^\d{4}$/.test(pin) && sameText_(pinHash_(id, pin), p.비밀번호)) {
-      cache.remove(ck);
+      props.deleteProperty(pk);
       return { ok: true, id, key: deviceKey_(id, p.비밀번호) };
     }
     st.n++;
-    if (st.n >= MAX_TRIES) st.until = now + LOCK_SECONDS * 1000;
-    cache.put(ck, JSON.stringify(st), LOCK_SECONDS);
+    st.at = now;
+    if (st.n >= MAX_TRIES) {
+      st.until = now + LOCK_STEPS[Math.min(st.step, LOCK_STEPS.length - 1)] * 1000;
+      st.step++;
+    }
+    props.setProperty(pk, JSON.stringify(st));
     return st.until ? { ok: false, error: 'locked', until: timeText_(st.until) }
       : { ok: false, error: 'wrong', left: MAX_TRIES - st.n };
   });
@@ -174,14 +192,15 @@ function saveProfile_(req) {
   const who = whoIs_(req.key);
   if (!who) return fail_('auth');
   if (who.ingest || (req.id !== undefined && String(req.id) !== who.me)) return fail_('denied');
-  const name = req.name === undefined ? null : String(req.name).trim();
+  const name = trimmed_(req.name); // 보내지 않았으면 undefined
   const photo = req.photo === undefined ? null : String(req.photo);
-  const bad = (name !== null && badName_(name)) || (photo !== null && badPhoto_(photo));
+  const bad = (name !== undefined && badName_(name)) || (photo !== null && badPhoto_(photo));
   if (bad) return fail_(bad);
   return withLock_(() => {
     const t = table_('프로필');
     const i = t.rows.findIndex(r => r.id === who.me);
-    if (name !== null) {
+    if (i < 0) return fail_('auth');
+    if (name !== undefined) {
       if (t.rows.some((r, j) => j !== i && !r.지움 && r.이름 === name)) return fail_('same');
       writeCell_(t, i, '이름', name);
     }
@@ -217,7 +236,8 @@ function write_(tabs, me, onlyNew) {
   if (!tabs || typeof tabs !== 'object' || Array.isArray(tabs)) return bad_('tabs');
   let count = 0;
   for (const [tab, list] of Object.entries(tabs)) {
-    if (!WRITABLE[tab] || !Array.isArray(list)) return bad_('tabs', tab);
+    // 내 것인 이름만 본다. 'constructor'·'__proto__'·'toString' 같은 물려받은 이름을 탭으로 읽지 않게.
+    if (!Object.prototype.hasOwnProperty.call(WRITABLE, tab) || !Array.isArray(list)) return bad_('tabs', tab);
     count += list.length;
   }
   if (count < 1 || count > MAX_ROWS) return bad_('rows');
@@ -250,6 +270,8 @@ function write_(tabs, me, onlyNew) {
         if (onlyNew && i >= 0) return bad_('exists', tab, n, K);
         if (onlyNew && sent.지움) return bad_('invalid', tab, n, '지움');
         const before = i >= 0 ? t[tab].rows[i] : null;
+        // 있는 줄의 종류는 바꾸지 못한다. 회의를 행사로 바꾸면 딸린 사안·회의록이 갈 곳이 없다(설계서 18절 짐작 4).
+        if (before && sent.종류 !== undefined && sent.종류 !== before.종류) return bad_('invalid', tab, n, '종류');
         const row = Object.assign({}, before || {}, sent);
         // 고친이·고친때는 보낸 값을 버리고 서버가 적는다.
         row.고친이 = before ? before.고친이 : '';
@@ -285,7 +307,8 @@ function write_(tabs, me, onlyNew) {
       }
       written++;
       // 체크리스트 줄은 기록하지 않는다. 알림이 시끄러워진다(설계서 5절).
-      if (q.tab === '항목' && q.row.부모id) continue;
+      // 고치기 전 줄로 가린다. 할 일에 부모id를 달며 지워 기록 없이 숨기는 길을 막는다.
+      if (q.tab === '항목' && (q.before || q.row).부모id) continue;
       let what = '더함';
       let cols2 = '';
       if (changed) {
@@ -324,12 +347,18 @@ function badRow_(tab, r, view, profileIds) {
     const ev = r.일정id ? view['일정'].get(r.일정id) : null;
     if (r.일정id && !ev) return '일정id';
     if (r.종류 === '사안' && (!ev || ev.종류 !== '회의')) return '일정id';
-    // 체크리스트 줄은 할 일 아래에만 단다.
+    // 체크리스트 줄은 부모id가 빈 할 일 아래에만 단다. 한 단만 허락하니 고리가 생길 수 없다.
+    // 체크리스트를 거느린 할 일도 다른 할 일 아래로 들어가지 못한다.
     if (r.부모id) {
       const parent = view['항목'].get(r.부모id);
-      if (r.종류 !== '할일' || r.부모id === r.id || !parent || parent.종류 !== '할일') return '부모id';
+      if (r.종류 !== '할일' || r.부모id === r.id || !parent || parent.종류 !== '할일' || parent.부모id) return '부모id';
+      for (const x of view['항목'].values()) if (x.부모id === r.id && !x.지움) return '부모id';
     }
-    if (r.맡은이 && !r.맡은이.split(',').every(id => profileIds.has(id))) return '맡은이';
+    // 맡은이는 겹치지 않는 프로필id를 프로필 수 상한까지. 같은 id를 되풀이해 칸 하나의 5만 자를 넘기지 못하게.
+    if (r.맡은이) {
+      const ids = r.맡은이.split(',');
+      if (ids.length > MAX_PROFILES || new Set(ids).size !== ids.length || !ids.every(id => profileIds.has(id))) return '맡은이';
+    }
   } else {
     const meeting = view['일정'].get(r.회의id);
     if (!meeting || meeting.종류 !== '회의') return '회의id';
@@ -348,9 +377,22 @@ function bad_(error, tab, row, field) {
   return { ok: false, error, tab, row, field };
 }
 
-// 이름은 앞뒤 빈칸을 뗀 뒤 1~8자. 겹침은 잠근 뒤에 따로 본다.
+// 글자면 앞뒤 빈칸을 떼고, 글자가 아니면 그대로 둔다(badName_이 거절한다).
+function trimmed_(v) {
+  return typeof v === 'string' ? v.trim() : v;
+}
+
+// 이름은 앞뒤 빈칸을 뗀 뒤 1~8자의 글자. 겹침은 잠근 뒤에 따로 본다.
+// 제어 글자와 보이지 않는 글자(제로폭·방향 표시·한글 채움 문자)는 받지 않는다. 같아 보이는 두 이름이 생기지 않게.
 function badName_(name) {
-  return name.length >= 1 && name.length <= 8 ? '' : 'name';
+  return typeof name === 'string' && name.length >= 1 && name.length <= 8 &&
+    !/[\u0000-\u001f\u007f-\u009f\u00ad\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0]/.test(name)
+    ? '' : 'name';
+}
+
+// 비밀번호가 정해져 있는가. 사람이 시트에 빈칸만 남긴 것도 비운 것으로 본다.
+function hasPin_(p) {
+  return !!String(p.비밀번호 || '').trim();
 }
 
 // 사진은 빈칸, 동물 번호 a1~a8, 또는 4만 5천 자까지의 JPEG 글자(설계서 4·6절).
@@ -368,15 +410,15 @@ function load_(req) {
   // 때를 읽지 못하는 줄(사람이 시트에 잘못 적은 것)도 뺀다.
   const since = now - 30 * 24 * 3600 * 1000;
   const tabs = {};
-  for (const name of Object.keys(TABS)) {
+  for (const [name, head] of Object.entries(TABS)) {
     let rows = rows_(name);
     // 지운 줄은 뺀다. 프로필만은 지난 기록에 이름·사진을 보이려고 남긴다.
     if (name !== '프로필') rows = rows.filter(r => !r.지움);
     if (name === '기록') rows = rows.filter(r => new Date(r.때).getTime() >= since);
-    tabs[name] = rows;
+    // 정한 칸만 싣는다. 사람이 시트에 더한 칸은 보내지 않는다. 비밀번호 해시는 어떤 답에도 싣지 않는다.
+    const cols = head.filter(c => c !== '비밀번호');
+    tabs[name] = rows.map(r => Object.fromEntries(cols.map(c => [c, r[c] === undefined ? '' : r[c]])));
   }
-  // 비밀번호 해시는 어떤 답에도 싣지 않는다.
-  tabs['프로필'].forEach(p => delete p.비밀번호);
   return { ok: true, me: who.me, now: timeText_(now), tabs };
 }
 
@@ -387,7 +429,8 @@ function whoIs_(key) {
   if (typeof key !== 'string' || !key) return null;
   const props = PropertiesService.getScriptProperties();
   const ingest = props.getProperty('INGEST_KEY');
-  if (ingest && sameText_(key, ingest)) return { me: props.getProperty('INGEST_PROFILE') || '', ingest: true };
+  // 넣기 열쇠도 둘을 각각 SECRET으로 HMAC한 뒤 끝까지 견준다. 길이로 새는 것이 없게.
+  if (ingest && sameText_(hmacHex_('ingest|' + key), hmacHex_('ingest|' + ingest))) return { me: props.getProperty('INGEST_PROFILE') || '', ingest: true };
 
   // 기기 열쇠는 적어 두지 않는다. '.' 앞의 프로필id로 줄을 찾아 같은 셈을 다시 해서 견준다(설계서 4절).
   const dot = key.indexOf('.');
@@ -395,7 +438,7 @@ function whoIs_(key) {
   const id = key.slice(0, dot);
   const p = rows_('프로필').find(r => r.id === id);
   // 지운 프로필, 비밀번호 칸을 비운 프로필의 열쇠는 거절한다.
-  if (!p || p.지움 || !p.비밀번호) return null;
+  if (!p || p.지움 || !hasPin_(p)) return null;
   return sameText_(key, deviceKey_(id, p.비밀번호)) ? { me: id, ingest: false } : null;
 }
 
