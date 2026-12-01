@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 설계서 14절: 스크립트는 이 파일 안의 것만(해시로 묶음), 연결은 Apps Script 주소만.
+     Apps Script는 답을 script.googleusercontent.com으로 돌려보내므로 둘 다 연다.
+     아래 스크립트를 한 글자라도 고치면 해시를 다시 셈해 넣어야 한다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iETsi3QzuBWPD+49/ns2UC06JtTL5AfKgXd+PmVwHRM='; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>청년부 달력 시험</title>
+</head>
+<body>
+<h1>청년부 달력 시험 화면</h1>
+<p id="nolink" hidden><strong>카톡에 올린 링크로 다시 열어 주세요.</strong></p>
+
+<h2>이 기기</h2>
+<ul>
+  <li id="ua"></li>
+  <li id="store"></li>
+  <li id="deploy"></li>
+  <li id="device"></li>
+</ul>
+
+<h2>시험</h2>
+<p><button id="bProfiles">프로필 목록 받기</button></p>
+<ul id="profiles"></ul>
+
+<p>
+  <label>이름 <input id="name" maxlength="8" autocomplete="off"></label>
+  <label>비밀번호 <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+  <button id="bAdd">프로필 만들기</button>
+</p>
+
+<p>
+  <label>프로필 <select id="pick"><option value="">(먼저 목록 받기)</option></select></label>
+  <label>비밀번호 <input id="pin2" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+  <button id="bEnter">들어오기</button>
+</p>
+
+<p><button id="bLoad">읽기</button></p>
+
+<h2>결과 (새것이 위)</h2>
+<ol id="log" reversed></ol>
+
+<script>
+'use strict';
+// S2 시험 화면. 꾸밈 없이 요청이 휴대폰에서 되는지만 본다(계획 S2, 설계서 2·4·6절).
+
+const $ = id => document.getElementById(id);
+
+// 기억 저장소. 막힌 브라우저(사생활 보호 창 등)에서는 이번 창에서만 기억한다.
+const mem = {};
+let storeOk = false;
+try { localStorage.setItem('yc.test', '1'); localStorage.removeItem('yc.test'); storeOk = true; } catch (e) {}
+const get = k => { try { return storeOk ? localStorage.getItem(k) : (mem[k] ?? null); } catch (e) { return mem[k] ?? null; } };
+const set = (k, v) => { mem[k] = v; try { if (storeOk) v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+
+// 링크 끝 #k=<배포 ID>를 읽어 적어 둔다. 주소 줄의 #k는 지우지 않는다(홈 화면에 추가할 때 함께 담기게).
+const m = /(?:^#|&)k=([A-Za-z0-9_-]{20,})/.exec(location.hash);
+if (m) set('yc.deploy', m[1]);
+const deploy = get('yc.deploy');
+
+// 요청 하나. POST에 text/plain이라 브라우저가 미리 묻는 요청(프리플라이트)을 보내지 않는다.
+// Apps Script는 302로 답을 다른 주소에 두고, fetch가 따라가 GET으로 받는다.
+// 실패해도 던지지 않고 { ok:false, error }로 돌려준다. 오류 글자를 화면에 그대로 보이려고.
+async function call(url, body) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, error: 'HTTP ' + res.status + ' ' + text.slice(0, 80) };
+    try { return JSON.parse(text); } catch (e) { return { ok: false, error: 'JSON 아님: ' + text.slice(0, 80) }; }
+  } catch (e) {
+    return { ok: false, error: e.name === 'AbortError' ? '30초 안에 답이 없음' : e.name + ': ' + e.message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function log(line) {
+  const li = document.createElement('li');
+  li.textContent = new Date().toTimeString().slice(0, 8) + ' ' + line;
+  $('log').prepend(li);
+}
+
+async function send(body, label) {
+  const t = Date.now();
+  log(label + ' 보내는 중…');
+  const r = await call('https://script.google.com/macros/s/' + deploy + '/exec', body);
+  log(label + (r.ok ? ' 성공' : ' 실패: ' + r.error) + ' (' + (Date.now() - t) + 'ms)');
+  return r;
+}
+
+function keep(r) {
+  set('yc.device', JSON.stringify({ id: r.id, key: r.key }));
+  showDevice();
+}
+
+function device() {
+  try { return JSON.parse(get('yc.device')); } catch (e) { return null; }
+}
+
+function showDevice() {
+  const d = device();
+  $('device').textContent = '기기 열쇠: ' + (d && d.key ? '기억함 (프로필 ' + d.id + ')' : '없음');
+}
+
+// 브라우저 종류는 짧게. 카톡 안 브라우저는 KAKAOTALK가 붙는다.
+const ua = navigator.userAgent;
+const kind = /KAKAOTALK/i.test(ua) ? '카톡 안 브라우저'
+  : /CriOS|Chrome/.test(ua) ? '크롬'
+  : /Safari/.test(ua) ? '사파리' : '그 밖';
+const os = /iPhone|iPad/.test(ua) ? '아이폰' : /Android/.test(ua) ? '안드로이드' : 'PC';
+$('ua').textContent = '브라우저: ' + os + ' ' + kind + ' — ' + ua.slice(0, 160);
+$('store').textContent = '기억 저장소: ' + (storeOk ? '쓸 수 있음' : '못 씀 (이 창을 닫으면 잊음)');
+$('deploy').textContent = '서버 주소: ' + (deploy ? (m ? '링크에서 받음' : '기억한 것 씀') + ' (…' + deploy.slice(-6) + ')' : '없음');
+showDevice();
+
+if (!deploy) {
+  $('nolink').hidden = false;
+  document.querySelectorAll('button').forEach(b => { b.disabled = true; });
+}
+
+$('bProfiles').addEventListener('click', async () => {
+  const r = await send({ action: 'profiles' }, '프로필 목록');
+  if (!r.ok) return;
+  $('profiles').replaceChildren();
+  $('pick').replaceChildren();
+  for (const p of r.profiles) {
+    const li = document.createElement('li');
+    li.textContent = p.이름 + ' (' + p.id + (p.hasPin ? '' : ', 비밀번호 없음') + ')';
+    $('profiles').append(li);
+    $('pick').append(new Option(p.이름 + ' (' + p.id + ')', p.id));
+  }
+  log('프로필 ' + r.profiles.length + '개');
+});
+
+$('bAdd').addEventListener('click', async () => {
+  const r = await send({ action: 'addProfile', name: $('name').value, photo: '', pin: $('pin').value }, '프로필 만들기');
+  if (r.ok) keep(r);
+});
+
+$('bEnter').addEventListener('click', async () => {
+  const r = await send({ action: 'enter', id: $('pick').value, pin: $('pin2').value }, '들어오기');
+  if (r.ok) keep(r);
+});
+
+$('bLoad').addEventListener('click', async () => {
+  const d = device();
+  if (!d || !d.key) return log('읽기: 기억한 기기 열쇠가 없어요. 프로필을 만들거나 들어오세요.');
+  const r = await send({ action: 'load', key: d.key }, '읽기');
+  if (r.ok) {
+    log('나: ' + r.me + ' / ' + Object.keys(r.tabs).map(t => t + ' ' + r.tabs[t].length + '줄').join(', '));
+  } else if (r.error === 'auth') {
+    // 설계서 6절: 서버가 열쇠를 거절하면 기기 기억을 지운다.
+    set('yc.device', null);
+    showDevice();
+  }
+});
+</script>
+</body>
+</html>
