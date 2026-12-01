@@ -1,0 +1,8 @@
+# clasp 연결 정보(스크립트 ID)와 로그인 정보. 저장소에 올리지 않는다(설계서 13·16절).
+.clasp.json
+.clasprc.json
+
+# 시험 설정(웹앱 주소·넣기 열쇠)은 저장소 밖 ~/.config/youth-calendar/ 에 둔다.
+# 실수로 이 폴더에 옮겨 와도 올라가지 않게 막아 둔다.
+test.json
+.env
