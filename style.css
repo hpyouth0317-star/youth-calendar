@@ -949,6 +949,35 @@ html,body{overscroll-behavior:none}
 .evp-im .ghostb{font-size:14px;padding:0 2px}
 .ls .due{flex:0 0 auto}
 
+/* ⑥-13 회의 탭 (P13). 출처는 M-meetings의 마지막에 이기는 값(인라인 style은 클래스로). 머리는 행사 탭과 같은 꼴(⑥-10 .thd · .trow · .ttr · .ev-seg).
+   두 칸(.panes)은 한 자리에 겹쳐 두고, 고르지 않은 칸은 옆으로 비키며 사라진다. 사라진 칸은 480ms 뒤 높이를 내준다(긴 칸이 짧은 칸 아래에 빈 스크롤을 남기지 않게).
+   줄 목록은 홈 할 일 판(.todos), 가장 가까운 회의는 행사 탭 카드(.csw · .ci)를 덧입는다. 줄 안의 글은 .mtx · .mtt · .mst(넓은 화면 .todos .tx 규칙과 겹치지 않게) */
+.panes{display:grid;margin-top:16px}
+.pane{grid-area:1/1;min-width:0;max-height:100000px;opacity:1;visibility:visible;transform:none;transition:opacity 300ms ease 60ms,transform 480ms var(--spring),visibility 0s linear 0s,max-height 0s}
+.pane.off{max-height:0;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 480ms var(--spring),visibility 0s linear 480ms,max-height 0s linear 480ms}
+.pane.off.l{transform:translateX(-24px)}
+.pane.off.r{transform:translateX(24px)}
+.pane .fold:not(.shut){visibility:inherit}
+.mt-g{margin:0 var(--sp-x)}
+.mt-g~.mt-g{margin-top:var(--sp-sec)}
+.tbdf:not(.shut)>div{overflow:visible}
+.tbdf .mt-g{padding-bottom:var(--sp-sec)}
+.mrow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.mrow svg{flex:0 0 auto}
+.mtx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.mtt{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:550;letter-spacing:-0.01em}
+.mst{margin-top:1px;font-size:13px;color:var(--ink2)}
+#mt-up{margin-top:var(--sp)}
+.mci{min-height:168px;box-sizing:border-box}
+.mci .nm{margin-top:auto;padding-top:18px;letter-spacing:-0.015em}
+.mci .dt{font-size:14px}
+.mci .meta{margin-top:8px;font-size:13px;font-weight:600}
+.mt-sk{margin:0 var(--sp-x) var(--sp-sec)}
+@media (min-width:640px){
+.mt-g,.mt-sk{margin-left:0;margin-right:0}
+.todos .mrow{min-height:60px;padding:0}
+}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -1009,6 +1038,7 @@ html,body{overscroll-behavior:none}
 .trk::after{transition:none}
 .ipkb input:active{transform:none}
 .ipkb svg{transform:none;transition:opacity 200ms ease}
+.pane.off.l,.pane.off.r{transform:none}
 }
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */

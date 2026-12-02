@@ -99,9 +99,43 @@
       </section>
     </main>
 
-    <main class="scrl" data-screen="meetings" hidden>
-      <header class="hd"><h1 class="ttl">회의</h1></header>
-      <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+    <!-- 회의 탭(screens/meetings.js, 시안 M-meetings). 머리는 행사 탭과 같은 꼴(제목 자리 통일) → [회의 | 회의록] → 두 칸 갈아 끼움.
+         회의 쪽: 날짜 미정(있을 때만) → 예정된 회의(가장 가까운 것은 틴트 유리 카드, 더 있으면 줄) → 종료된 회의 -->
+    <main class="scrl wait" data-screen="meetings" hidden>
+      <header class="hd thd">
+        <div class="trow">
+          <div class="vact">
+            <button type="button" class="press bev bell-b" aria-label="알림" aria-haspopup="dialog" aria-expanded="false"><svg class="bell-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="rdot" aria-hidden="true"></span></button>
+            <button type="button" class="press bev find-b" aria-label="찾기" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+            <button type="button" class="press bev me-b" aria-label="프로필" aria-haspopup="dialog" aria-expanded="false"><span class="cv s34" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="ttr"><h1 class="ttl">회의</h1></div>
+        <div id="mt-seg" class="seg ev-seg" role="group" aria-label="보기 고르기"><span class="thumb" aria-hidden="true"></span><button type="button" aria-pressed="true" aria-controls="mt-pm">회의</button><button type="button" aria-pressed="false" aria-controls="mt-pr">회의록</button></div>
+      </header>
+      <div class="panes">
+        <div id="mt-pm" class="pane l">
+          <div class="sk ev-sk mt-sk" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+          <div id="mt-tbdf" class="fold tbdf shut"><div>
+            <section class="mt-g" aria-labelledby="mt-tbd-h"><h2 id="mt-tbd-h" class="sh">날짜 미정</h2><ul id="mt-tbd" class="gl todos"></ul></section>
+          </div></div>
+          <section class="mt-g" aria-labelledby="mt-up-h">
+            <h2 id="mt-up-h" class="sh">예정된 회의</h2>
+            <ul id="mt-next" class="evs"></ul>
+            <ul id="mt-up" class="gl todos" hidden></ul>
+            <div id="mt-none" class="gl panel" hidden><p class="empty">예정된 회의가 없어요<small>+ 로 회의를 더해 보세요</small></p></div>
+          </section>
+          <section class="mt-g" aria-labelledby="mt-past-h">
+            <h2 id="mt-past-h" class="sh">종료된 회의</h2>
+            <ul id="mt-past" class="gl todos"></ul>
+            <div id="mt-pnone" class="gl panel" hidden><p class="empty">종료된 회의가 없어요</p></div>
+          </section>
+        </div>
+        <!-- 회의록 쪽(P15) -->
+        <div id="mt-pr" class="pane r off">
+          <section class="mt-g"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+        </div>
+      </div>
     </main>
 
     <!-- 처음 들어오기(screens/enter.js). 여섯 장이 옆으로 밀리며 바뀐다. 기기 열쇠가 없으면 이리로 온다. -->
@@ -461,5 +495,6 @@
 <script src="screens/find.js?v=2612021949"></script>
 <script src="screens/events.js?v=2612021949"></script>
 <script src="screens/event.js?v=2612021949"></script>
+<script src="screens/meetings.js?v=2612021949"></script>
 </body>
 </html>
