@@ -32,7 +32,7 @@
     <!-- 홈(screens/home.js). 처음 받을 때(.wait)는 빈 유리 자리(.sk)만 옅게 깜박인다 -->
     <main class="scrl wait" data-screen="home" hidden>
       <header class="hd">
-        <!-- 맨 위 첫 줄: 오늘의 말씀 한 줄(누르면 펼침) + 오른쪽 종·프로필 자리(동작은 P6). 말씀이 없으면 말씀 단추만 숨는다 -->
+        <!-- 맨 위 첫 줄: 오늘의 말씀 한 줄(누르면 펼침) + 오른쪽 종·프로필(.bell-b · .me-b, 여는 창은 screens/notice.js · profile.js). 말씀이 없으면 말씀 단추만 숨는다 -->
         <div class="vrow">
           <button type="button" id="h-verse" class="vbtn" aria-expanded="false" hidden>
             <span class="vt"><span class="tx" id="h-vt"></span><span class="rf" id="h-vr"></span></span>
@@ -41,8 +41,8 @@
           <div class="vact">
             <!-- 상세 창 접기·펴기: 640 위에서만 보인다(넓은 화면, ui.js detail) -->
             <button type="button" id="h-pane" class="press bev pane-b" aria-label="상세 창 숨기기" aria-pressed="true" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/></svg></button>
-            <button type="button" id="h-bell" class="press bev" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
-            <button type="button" id="h-me-b" class="press bev" aria-label="프로필"><span id="h-me" class="cv s34" aria-hidden="true"></span></button>
+            <button type="button" id="h-bell" class="press bev bell-b" aria-label="알림" aria-haspopup="dialog" aria-expanded="false"><svg class="bell-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="rdot" aria-hidden="true"></span></button>
+            <button type="button" id="h-me-b" class="press bev me-b" aria-label="프로필" aria-haspopup="dialog" aria-expanded="false"><span id="h-me" class="cv s34" aria-hidden="true"></span></button>
           </div>
         </div>
         <p id="h-day" class="hday"></p>
@@ -212,6 +212,35 @@
     </div>
     <div class="hs-foot"><button type="button" id="hs-all" class="press gb hs-all">행사 전체 보기</button></div>
   </section>
+
+  <!-- 알림 창·프로필 창(screens/notice.js · profile.js, 시안 M-home · M-wide). 종·프로필 단추 아래로 떨어지는 떠 있는 유리 창.
+       뒤에는 옅은 덮개(#catch)가 깔리고, 창 밖을 누르면 닫힌다. 자리는 Ui.pop이 단추에 맞춘다 -->
+  <div id="catch" class="catch" aria-hidden="true"></div>
+  <section id="nt" class="notif" role="dialog" aria-modal="true" aria-labelledby="nt-h" tabindex="-1">
+    <div class="nt-hd"><h2 id="nt-h" class="nt-h">알림</h2><button type="button" id="nt-all" class="nt-all">모두 읽음</button></div>
+    <p id="nt-none" class="empty" hidden>새 알림이 없어요</p>
+    <ul id="nt-list" class="nt-list"></ul>
+  </section>
+  <section id="pf" class="notif pfp" role="dialog" aria-modal="true" aria-label="프로필" tabindex="-1">
+    <div id="pf-menu">
+      <div class="pf-me"><span id="pf-cv" class="cv s52" aria-hidden="true"></span><span class="pf-id"><span id="pf-nm" class="pf-nm"></span><span class="pf-sub">이 기기에서 쓰는 프로필</span></span></div>
+      <div class="pf-rows">
+        <button type="button" id="pf-rn" class="prow">이름 바꾸기</button>
+        <button type="button" id="pf-out" class="prow warn">로그아웃</button>
+      </div>
+    </div>
+    <form id="pf-rename" class="pv" hidden>
+      <label for="pf-in" class="pv-h">이름 바꾸기</label>
+      <input id="pf-in" class="pv-in" type="text" autocomplete="off" maxlength="8" aria-describedby="pf-help">
+      <p id="pf-help" class="pv-p" aria-live="polite"></p>
+      <div class="pv-row"><button type="button" class="pv-b gb press" data-back>취소</button><button type="submit" id="pf-save" class="pv-b pri press">저장</button></div>
+    </form>
+    <div id="pf-logout" class="pv" hidden>
+      <h2 class="pv-h">로그아웃할까요?</h2>
+      <p class="pv-p big">다음에 들어올 때 비밀번호를 다시 눌러야 해요.</p>
+      <div class="pv-row"><button type="button" id="pf-no" class="pv-b gb press" data-back>취소</button><button type="button" id="pf-bye" class="pv-b gb press warn">로그아웃</button></div>
+    </div>
+  </section>
 </div>
 
 <!-- 모듈을 쓰지 않는다. 차례대로 읽는다: 날짜 셈 → 서버 → 화면 틀 → (화면 파일들은 ui.js 뒤에) -->
@@ -221,5 +250,7 @@
 <script src="screens/enter.js?v=2612021656"></script>
 <script src="screens/home.js?v=2612021656"></script>
 <script src="screens/splash.js?v=2612021656"></script>
+<script src="screens/notice.js?v=2612021656"></script>
+<script src="screens/profile.js?v=2612021656"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 // 넓은 화면에서는 같은 판이 오른쪽에서 밀려 나오거나(640~900) 오른쪽 상세 창에 뜬다(900 위, Ui.detail).
 // Api.save·saveLater는 곧바로 render를 부른다. 줄을 통째로 다시 만들면 체크가 차오르는 모습과
 // 지운 줄이 접히는 모습(.gone)이 끊기므로, sync가 id로 있는 요소를 찾아 고쳐 쓴다.
-// 종과 프로필 동그라미는 자리만이다. 누르면 열리는 창은 P6이 #h-bell · #h-me-b에 건다.
+// 종(.bell-b)과 프로필 동그라미(.me-b)를 누르면 열리는 창은 screens/notice.js · profile.js가 맡는다.
 
 (() => {
   const $ = id => document.getElementById(id);

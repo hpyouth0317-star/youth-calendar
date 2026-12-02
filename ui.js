@@ -56,9 +56,13 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   }
   addEventListener('popstate', e => { Api.flush(); show(e.state); });
 
+  // 자료가 바뀔 때: 지금 화면을 그리고, 어느 화면에서나 따라 바뀌어야 하는 것(종의 붉은 점 등, watch로 건다)도 고친다.
+  const watchers = [];
   function render() {
+    if (!Api.data) return;
     const def = screens[cur];
-    if (def && def.render && Api.data) def.render(Api.data);
+    if (def && def.render) def.render(Api.data);
+    for (const f of watchers) f(Api.data);
   }
 
   // ── 탭 바 ──
@@ -173,9 +177,11 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     return li;
   }
 
-  // ── 판과 확인 창 ── open(판, 닫힐 때 할 일)·close(판, 값). .sheet는 끌어 닫는 아래 판, .as는 확인 창 같은 아래 판.
+  // ── 판과 확인 창 ── open(판, 닫힐 때 할 일)·close(판, 값). .sheet는 끌어 닫는 아래 판, .as는 확인 창 같은 아래 판,
+  // .notif는 종·프로필 단추 아래로 떨어지는 떠 있는 창(pop으로 연다. 덮개는 옅은 #catch).
   // 열면 초점이 안으로 가고(data-first가 있으면 그것), 뒤 화면은 inert로 막는다. 닫으면 연 단추로 초점이 돌아온다.
-  const scrim = $('scrim'), scrim2 = $('scrim2');
+  const scrim = $('scrim'), scrim2 = $('scrim2'), catchEl = $('catch');
+  const cover = p => p.classList.contains('notif') ? catchEl : scrim2; // .sheet가 아닌 판의 덮개
   const opened = []; // 열린 판, 맨 위가 마지막
   // 끌어 내린 거리 y에 따라 뒤 화면을 물린다. null이면 제자리. 물러난 동안 화면 밑(.e-root.sunk)에 --under가 드러난다.
   // 어둡게 하기는 --dim(검은 덮개 .home::after의 opacity = 1 - 밝기)로 한다.
@@ -196,7 +202,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     p._onClose = onClose;
     opened.push(p);
     p.classList.add('on');
-    if (p.classList.contains('sheet')) pose(0); else scrim2.classList.add('on');
+    if (p.classList.contains('sheet')) pose(0); else cover(p).classList.add('on');
     home.inert = true;
     (p.querySelector('[data-first]') || p.querySelector('button, [href], input, textarea') || p).focus({ preventScroll: true });
   }
@@ -208,7 +214,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     p.classList.remove('on', 'drag');
     p.style.transform = '';
     if (p.classList.contains('sheet')) pose(null);
-    if (!opened.some(o => !o.classList.contains('sheet'))) scrim2.classList.remove('on');
+    for (const c of [scrim2, catchEl]) if (!opened.some(o => !o.classList.contains('sheet') && cover(o) === c)) c.classList.remove('on');
     home.inert = opened.length > 0;
     if (p._back && p._back.focus) p._back.focus({ preventScroll: true });
     if (p._onClose) p._onClose(value);
@@ -217,6 +223,18 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && opened.length) close(top()); });
   scrim.addEventListener('click', () => close(top()));
   scrim2.addEventListener('click', () => close(top()));
+  catchEl.addEventListener('click', () => close(top()));
+
+  // 떠 있는 창을 단추 b 아래(6px)에 연다. 폰은 좌우를 CSS가 정하고, 640 위는 단추 오른쪽 끝에 맞춘다(--x).
+  // 스프링으로 커지는 중심은 단추 가운데 바로 위.
+  function pop(p, b, onClose) {
+    const r = b.getBoundingClientRect();
+    p.style.setProperty('--top', r.bottom + 6 + 'px');
+    p.style.setProperty('--x', root.clientWidth - r.right + 'px');
+    p.style.transformOrigin = (r.left + r.width / 2 - p.offsetLeft).toFixed(1) + 'px -12px';
+    b.setAttribute('aria-expanded', 'true');
+    open(p, v => { b.setAttribute('aria-expanded', 'false'); if (onClose) onClose(v); });
+  }
 
   // ── 넓은 화면(설계서 7절 ⑫) ── 640 위는 왼쪽 메뉴, 900 위는 오른쪽 상세 창. 모양은 style.css ⑥-6이 정한다.
   // 여기서는 상세를 어디에 띄울지만 고른다. 화면은 상세(.sheet)를 open 대신 detail로 띄우고, 닫을 때는 그대로 close를 부른다.
@@ -378,8 +396,8 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   }
 
   return {
-    screen, go, render, current: () => cur,
-    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, confirm, seg, face, animals,
+    screen, go, render, current: () => cur, watch: f => watchers.push(f),
+    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, seg, face, animals,
     detail, paneShut, wide: () => mqWide.matches,
   };
 })();
