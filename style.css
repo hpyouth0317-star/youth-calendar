@@ -1,0 +1,150 @@
+/* 청년부 달력: 공통 값과 앱 틀 (P1).
+   값의 출처는 시안 M-home(5안 우윳빛 유리 + 2026-12-02 리뷰 반영)과 설계서 8절이다.
+   시안에 층층이 쌓인 규칙(G → 5안 → M → 리뷰)을 마지막에 이기는 값만 남겨 옮겼다. 값은 바꾸지 않는다.
+   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
+   새 부품의 규칙은 ⑦ 앞에 넣고, ⑦의 세 묶음에는 줄만 더한다. 투명도 줄이기가 파일 맨 뒤여야
+   대비 높이기와 함께 켜도 흰 불투명 면이 이긴다. */
+
+/* ① 글꼴 */
+@font-face{font-family:'Pretendard';src:url(fonts/PretendardVariable.woff2) format('woff2-variations');font-weight:45 920;font-display:swap}
+
+/* ② 값 */
+:root{
+/* 바탕 묶음: 바탕만 바꿀 때는 여기만 고친다(바꾸면 유리 위 글자의 대비를 다시 잰다) */
+--bg-base:#EFF5FF;--bg:var(--bg-base);
+--sky:linear-gradient(180deg,#DBE7FF 0%,#E4EDFF 38%,#EFF5FF 70%,#F7FAFE 100%);
+--blob-1:rgba(255,255,255,.42);--blob-2:rgba(214,206,255,.40);--blob-3:rgba(196,220,255,.45);
+/* 포인트색 묶음: acc 강조 · acc-d 눌림 · tint 틴트 면 · hot-bg 가장 가까운 카드 면
+   shade 그림자 기운 · scrim 시트 덮개 · under 시트가 뜰 때 드러나는 화면 밑 */
+--acc:#1E4C9A;--acc-d:#163C7A;--acc-rgb:30,76,154;--tint-solid:#D3E2FF;--tint-rgb:211,226,255;--hot-bg:rgba(203,221,255,.75);
+--shade-rgb:30,60,120;--shade-deep-rgb:15,30,60;--scrim-rgb:10,20,40;--under:#1B2F55;
+/* 글자와 선 */
+--ink:#14181F;--ink2:#3E4652;--acc-ink:var(--acc);--line-chk:#5C6470;--ring:#5C6470;--del:#C2304A;--late:#A30A16;--err:var(--late);
+--hair:rgba(20,24,31,.08);--field-line:rgba(var(--shade-rgb),.18);
+/* 유리: 흐림은 이 한 곳에서만 정한다(느리면 여기서 낮춘다) */
+--blur:blur(36px) saturate(140%);
+--rim:inset 0 0 0 1px rgba(255,255,255,.5),inset 1px 1.5px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(255,255,255,.3);
+--lift:0 20px 44px rgba(var(--shade-rgb),.12),0 2px 6px rgba(var(--shade-rgb),.06);
+--lift-sm:0 8px 20px rgba(var(--shade-rgb),.10),0 1px 3px rgba(var(--shade-rgb),.06);
+--glass:rgba(255,255,255,.58);--glass-sh:var(--rim),var(--lift);
+--glass-strong:rgba(255,255,255,.8);--sheet-sh:var(--rim),0 -16px 44px rgba(var(--shade-rgb),.16);
+--sheet-solid:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.8)),var(--sky);
+--row:rgba(255,255,255,.62);--row-sh:inset 0 0 0 1px rgba(255,255,255,.6),inset 1px 1px 0 #FFFFFF,0 4px 12px rgba(var(--shade-rgb),.06);
+--orb-bg:rgba(255,255,255,.6);--btn-sh:var(--rim),0 8px 20px rgba(var(--shade-rgb),.08);
+--soft:rgba(255,255,255,.6);--soft-sh:var(--rim);
+--tint:rgba(var(--tint-rgb),.9);--tint-ring:inset 0 0 0 1.5px var(--acc);
+--grad:var(--hot-bg);--grad-sh:var(--rim),0 8px 22px rgba(var(--acc-rgb),.14),0 1px 3px rgba(var(--shade-rgb),.06);
+--drop:var(--tint);--drop-sh:inset 1px 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(var(--acc-rgb),.12);
+--fill-sh:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(var(--acc-rgb),.18);
+--toast:rgba(20,24,31,.86);--scrim:rgba(var(--scrim-rgb),.28);--catch:rgba(var(--shade-rgb),.10);
+/* 쓰지 않는 반사 층(값은 none). 시안 규칙을 옮길 때 var()가 깨지지 않게만 둔다 */
+--hl:none;--edge:none;--orb:none;--iris:none;
+/* 간격(사용자 가이드): 좌우 24 · 제목과 내용 16 · 섹션 32 · 카드와 단추 사이 12 · 스크롤 칸 아래 180 */
+--sp-x:24px;--sp-h:16px;--sp-sec:32px;--sp:12px;--sp-end:180px;
+/* 시안의 맨 위 54px에는 휴대폰 상태 표시줄 자리가 들어 있다. 브라우저 안에서는 그 자리가 없어 16px만 둔다 */
+--pad-t:16px;
+--home-bar:34px;--pad-b:calc(var(--home-bar) + 16px);
+/* 움직임: linear()를 모르는 옛 브라우저는 가장 가까운 cubic-bezier로 */
+--spring:cubic-bezier(.28,.48,.12,1);--bounce:cubic-bezier(.52,1.68,.1,.88)
+}
+@supports (transition-timing-function:linear(0,1)){
+:root{--spring:linear(0,0.214 10%,0.515 20%,0.731 30%,0.859 40%,0.929 50%,0.965 60%,0.988 75%,1);--bounce:linear(0,0.4 12%,0.85 25%,1.08 38%,1.04 52%,0.99 68%,1)}
+}
+
+/* ③ 바탕 규칙 */
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--under);font-family:'Pretendard',-apple-system,system-ui,sans-serif;color:var(--ink);font-feature-settings:'tnum' 0;word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+[hidden]{display:none !important}
+a,a:hover{color:var(--ink)}
+::selection{background:rgba(var(--acc-rgb),.22)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.e-root *{-webkit-tap-highlight-color:transparent}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rel{position:relative}
+/* 누르면 바로 0.97배, 놓으면 스프링으로 돌아온다 */
+.press{transition:transform 420ms var(--spring)}
+.press:active{transform:scale(0.97);transition:transform 90ms ease-out}
+/* 누르는 곳 44px: 보이는 크기는 두고 누르는 자리만 넓힌다 */
+.hit{position:relative}
+.hit::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+
+/* ④ 틀: 화면 밑(.e-root) > 앞 화면(.home) > 하늘(.sky) · 스크롤 칸(.scrl) · 탭 바 */
+.e-root{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--under)}
+.home{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:var(--bg);transform-origin:50% 0}
+.sky{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--sky)}
+.sky .b{position:absolute;display:block;border-radius:50%;filter:blur(80px);animation:drift 28s ease-in-out infinite alternate}
+.sky .b1{width:300px;height:300px;left:-90px;top:120px;background:var(--blob-1)}
+.sky .b2{width:320px;height:320px;right:-120px;top:330px;background:var(--blob-2);animation-duration:34s;animation-delay:-12s}
+.sky .b3{width:280px;height:280px;left:40px;bottom:-80px;background:var(--blob-3);animation-duration:40s;animation-delay:-20s}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(36px,-28px)}}
+/* 스크롤 칸 아래끝은 서서히 감춘다. 탭 바 밑 띠로 내용이 비치지 않게 */
+.scrl{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;padding-bottom:var(--sp-end);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 56px),transparent calc(100% - 28px));mask-image:linear-gradient(180deg,#000 calc(100% - 56px),transparent calc(100% - 28px))}
+.hd{padding:var(--pad-t) var(--sp-x) 0}
+.ttl{margin:0;font-size:34px;font-weight:750;letter-spacing:-0.025em;line-height:1.15}
+.sec{margin:var(--sp-sec) var(--sp-x) 0}
+.panel{border-radius:26px}
+/* 빈 상태 한 줄 안내, 처음 받을 때 옅게 깜박이는 빈 유리 자리 */
+.empty{margin:0;padding:28px 20px;text-align:center;font-size:15px;line-height:1.5;color:var(--ink2)}
+.empty small{display:block;margin-top:4px;font-size:13px}
+.skel{display:block;border-radius:18px;background:rgba(255,255,255,.5);box-shadow:var(--rim);animation:skel 1100ms ease-in-out infinite alternate}
+@keyframes skel{from{opacity:.45}to{opacity:1}}
+/* 처음 들어오기 자리(M-enter의 한 장). 장 넘김은 P3에서 */
+.scr{position:absolute;inset:0;padding:96px var(--sp-x) var(--pad-b);box-sizing:border-box;display:flex;flex-direction:column;align-items:center}
+.scr-h{margin:40px 0 0;font-size:28px;font-weight:750;letter-spacing:-0.025em;text-align:center}
+.note{margin:16px 0 0;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.66);box-shadow:var(--rim),var(--lift-sm);font-size:14px;line-height:1.5;color:var(--ink);text-align:center}
+
+/* ⑤ 유리: 큰 판(.gl) · 카드(.card) · 보조 단추와 원(.gb .bev) */
+.gl{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-sh)}
+.card{background:var(--glass);color:var(--ink);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-sh);transition:transform 420ms var(--spring),background 300ms ease,color 300ms ease}
+.card .sub{color:var(--ink2)}
+.gb,.gb:hover,.bev{position:relative;background:rgba(255,255,255,.6);color:var(--ink);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--btn-sh)}
+.gb:active,.bev:active{background:rgba(255,255,255,.85)}
+
+/* ⑥ 탭 바: 떠 있는 흰 유리 알약. 고른 탭만 틴트 알약 안에 강조색 아이콘과 이름.
+   알약(.tab-drop)의 자리는 --i(고른 탭의 차례, 0~3) 하나로 셈한다. 고른 탭 너비 128px, 안쪽 여백 6px.
+   가는 쪽 가장자리가 먼저(420ms) 가고 뒤쪽이 따라온다(640ms). 왼쪽으로 갈 때는 .l로 뒤집는다 */
+.tabbar{position:absolute;left:12px;right:12px;bottom:28px;height:64px;border-radius:32px;display:flex;padding:0 6px;box-sizing:border-box;background:rgba(255,255,255,.58);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift)}
+.tab-drop{position:absolute;top:8px;bottom:8px;left:calc(6px + var(--i,0) * (100% - 140px) / 3);right:calc(6px + (3 - var(--i,0)) * (100% - 140px) / 3);border-radius:24px;background:var(--tint);box-shadow:inset 1px 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(var(--acc-rgb),.12),0 4px 12px rgba(var(--shade-rgb),.08);transition:right 420ms var(--spring),left 640ms var(--spring)}
+.tabbar.l .tab-drop{transition:left 420ms var(--spring),right 640ms var(--spring)}
+.tab{position:relative;z-index:1;flex:0 0 auto;width:calc((100% - 128px) / 3);height:100%;display:flex;align-items:center;justify-content:center;border:0;padding:0;background:none;font:inherit;color:var(--ink2);cursor:pointer;transition:width 560ms var(--spring),color 300ms ease}
+.tab.on{width:128px;color:var(--acc-ink)}
+.tab svg{stroke-width:1.5}
+.tab.on svg{stroke-width:1.9}
+.tab .w{transition:stroke-width 260ms ease}
+.tab.on .w{stroke-width:1.9}
+.tab .nm{display:block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:15px;font-weight:650;letter-spacing:-0.01em;transition:max-width 560ms var(--spring),margin-left 560ms var(--spring),opacity 200ms ease}
+.tab.on .nm{max-width:56px;margin-left:8px;opacity:1;transition:max-width 560ms var(--spring),margin-left 560ms var(--spring),opacity 300ms ease 120ms}
+.tab:focus-visible{outline-offset:-6px;border-radius:24px}
+
+/* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
+@media (prefers-reduced-motion: reduce){
+.sky .b{animation:none}
+.tab-drop{display:none}
+.tab{transition:color 300ms ease}
+.tab::before{content:'';position:absolute;top:8px;bottom:8px;left:0;right:0;border-radius:24px;background:var(--drop);box-shadow:var(--drop-sh);opacity:0;transition:opacity 300ms ease;z-index:-1}
+.tab.on::before{opacity:1}
+.tab .nm,.tab.on .nm{transition:opacity 300ms ease}
+}
+
+/* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */
+@media (prefers-contrast: more){
+:root{--ink2:#262C35;--ring:#3E4652;--line-chk:#3E4652;--hair:rgba(20,24,31,.35);
+--glass:rgba(255,255,255,.8);--row:rgba(255,255,255,.85);--glass-strong:rgba(255,255,255,.9);--soft:rgba(255,255,255,.85);--orb-bg:rgba(255,255,255,.85);
+--rim:inset 0 0 0 1px rgba(20,24,31,.22);--row-sh:inset 0 0 0 1px rgba(20,24,31,.18);
+--btn-sh:inset 0 0 0 1px rgba(20,24,31,.3);--soft-sh:inset 0 0 0 1px rgba(20,24,31,.3);--drop-sh:inset 0 0 0 1.5px var(--acc)}
+.tabbar,.gb,.gb:hover,.bev{background:rgba(255,255,255,.85)}
+.tab-drop{box-shadow:inset 0 0 0 1.5px var(--acc)}
+}
+
+/* ⑦-3 투명도 줄이기: 흐림을 끄고 모든 유리를 흰 불투명 면으로. 파일의 맨 뒤에 둔다.
+   backdrop-filter를 모르는 브라우저도 같은 면으로 돌린다(바로 아래 묶음과 내용이 같아야 한다) */
+@media (prefers-reduced-transparency: reduce){
+:root{--glass:#FFFFFF;--glass-strong:#FFFFFF;--row:#FFFFFF;--soft:#FFFFFF;--orb-bg:#FFFFFF;--blur:none;--sheet-solid:#FFFFFF;--toast:#14181F;--tint:var(--tint-solid);--grad:#DCE8FF;--field-line:#5C6470;--row-sh:inset 0 0 0 1px rgba(20,24,31,.08)}
+.tabbar,.gb,.gb:hover,.bev{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
+.note{background:#FFFFFF}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+:root{--glass:#FFFFFF;--glass-strong:#FFFFFF;--row:#FFFFFF;--soft:#FFFFFF;--orb-bg:#FFFFFF;--blur:none;--sheet-solid:#FFFFFF;--toast:#14181F;--tint:var(--tint-solid);--grad:#DCE8FF;--field-line:#5C6470;--row-sh:inset 0 0 0 1px rgba(20,24,31,.08)}
+.tabbar,.gb,.gb:hover,.bev{background:#FFFFFF}
+.note{background:#FFFFFF}
+}

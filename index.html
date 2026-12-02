@@ -3,169 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 설계서 14절: 스크립트는 이 파일 안의 것만(해시로 묶음), 연결은 Apps Script 주소만.
+<!-- 설계서 14절: 스크립트·스타일·글꼴·소리는 제 파일만, 연결은 Apps Script 주소만.
      Apps Script는 답을 script.googleusercontent.com으로 돌려보내므로 둘 다 연다.
-     아래 스크립트를 한 글자라도 고치면 해시를 다시 셈해 넣어야 한다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l/9dM39C/6aTVzpdQO9XG/b6yRwtO3BLTZ6yefH8c4s='; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+     style-src 'self'라 style="" 속성은 막힌다. 모양은 style.css의 클래스로만 준다(스크립트의 el.style은 된다).
+     img-src의 data:는 올린 프로필 사진(JPEG 글자) 때문이다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>청년부 달력 시험</title>
+<title>청년부 달력</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>청년부 달력 시험 화면</h1>
-<p id="nolink" hidden><strong>카톡에 올린 링크로 다시 열어 주세요.</strong></p>
+<div class="e-root">
+  <div class="home">
+    <div class="sky" aria-hidden="true"><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span></div>
 
-<h2>이 기기</h2>
-<ul>
-  <li id="ua"></li>
-  <li id="store"></li>
-  <li id="deploy"></li>
-  <li id="device"></li>
-</ul>
+    <!-- 화면은 data-screen 이름으로 가린다(ui.js). 한 번에 하나만 보인다. 속은 화면 조각(P3~)이 채운다. -->
+    <main class="scrl" data-screen="home" hidden>
+      <header class="hd"><h1 class="ttl">이번 주</h1></header>
+      <section class="sec"><div class="gl panel"><p class="empty" id="home-note">자료를 받고 있어요</p></div></section>
+    </main>
 
-<h2>시험</h2>
-<p><button id="bProfiles">프로필 목록 받기</button></p>
-<ul id="profiles"></ul>
+    <main class="scrl" data-screen="calendar" hidden>
+      <header class="hd"><h1 class="ttl">달력</h1></header>
+      <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+    </main>
 
-<p>
-  <label>이름 <input id="name" maxlength="8" autocomplete="off"></label>
-  <label>비밀번호 <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
-  <label>초대코드 <input id="invite" autocomplete="off"></label>
-  <button id="bAdd">프로필 만들기</button>
-</p>
+    <main class="scrl" data-screen="events" hidden>
+      <header class="hd"><h1 class="ttl">행사</h1></header>
+      <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+    </main>
 
-<p>
-  <label>프로필 <select id="pick"><option value="">(먼저 목록 받기)</option></select></label>
-  <label>비밀번호 <input id="pin2" inputmode="numeric" maxlength="4" autocomplete="off"></label>
-  <button id="bEnter">들어오기</button>
-</p>
+    <main class="scrl" data-screen="meetings" hidden>
+      <header class="hd"><h1 class="ttl">회의</h1></header>
+      <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+    </main>
 
-<p><button id="bLoad">읽기</button></p>
+    <!-- 처음 들어오기 자리. 기기 열쇠가 없으면 이리로 온다. 속은 P3에서 채운다. -->
+    <section class="scr" data-screen="enter" aria-labelledby="enter-title" hidden>
+      <h1 id="enter-title" class="scr-h"></h1>
+      <p id="enter-note" class="note" role="status" hidden></p>
+    </section>
 
-<h2>결과 (새것이 위)</h2>
-<ol id="log" reversed></ol>
+    <nav id="tabbar" class="tabbar" aria-label="주요 메뉴" hidden>
+      <span class="tab-drop" aria-hidden="true"></span>
+      <button type="button" class="tab" data-tab="home" aria-label="홈">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span class="nm" aria-hidden="true">홈</span></button>
+      <button type="button" class="tab" data-tab="calendar" aria-label="달력">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/></svg><span class="nm" aria-hidden="true">달력</span></button>
+      <button type="button" class="tab" data-tab="events" aria-label="행사">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3.5h14l-2.6 4.5 2.6 4.5H5"/></svg><span class="nm" aria-hidden="true">행사</span></button>
+      <button type="button" class="tab" data-tab="meetings" aria-label="회의">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="w" d="M4 6.5h16M4 12h16M4 17.5h10"/></svg><span class="nm" aria-hidden="true">회의</span></button>
+    </nav>
+  </div>
+</div>
 
-<script>
-'use strict';
-// S2 시험 화면. 꾸밈 없이 요청이 휴대폰에서 되는지만 본다(계획 S2, 설계서 2·4·6절).
-
-const $ = id => document.getElementById(id);
-
-// 기억 저장소. 막힌 브라우저(사생활 보호 창 등)에서는 이번 창에서만 기억한다.
-const mem = {};
-let storeOk = false;
-try { localStorage.setItem('yc.test', '1'); localStorage.removeItem('yc.test'); storeOk = true; } catch (e) {}
-const get = k => { try { return storeOk ? localStorage.getItem(k) : (mem[k] ?? null); } catch (e) { return mem[k] ?? null; } };
-const set = (k, v) => { mem[k] = v; try { if (storeOk) v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
-
-// 링크 끝 #k=<배포 ID>를 읽어 적어 둔다. 주소 줄의 #k는 지우지 않는다(홈 화면에 추가할 때 함께 담기게).
-const m = /(?:^#|&)k=([A-Za-z0-9_-]{20,})/.exec(location.hash);
-if (m) set('yc.deploy', m[1]);
-const deploy = get('yc.deploy');
-
-// 요청 하나. POST에 text/plain이라 브라우저가 미리 묻는 요청(프리플라이트)을 보내지 않는다.
-// Apps Script는 302로 답을 다른 주소에 두고, fetch가 따라가 GET으로 받는다.
-// 실패해도 던지지 않고 { ok:false, error }로 돌려준다. 오류 글자를 화면에 그대로 보이려고.
-async function call(url, body) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 30000);
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(body),
-      signal: ctl.signal,
-    });
-    const text = await res.text();
-    if (!res.ok) return { ok: false, error: 'HTTP ' + res.status + ' ' + text.slice(0, 80) };
-    try { return JSON.parse(text); } catch (e) { return { ok: false, error: 'JSON 아님: ' + text.slice(0, 80) }; }
-  } catch (e) {
-    return { ok: false, error: e.name === 'AbortError' ? '30초 안에 답이 없음' : e.name + ': ' + e.message };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function log(line) {
-  const li = document.createElement('li');
-  li.textContent = new Date().toTimeString().slice(0, 8) + ' ' + line;
-  $('log').prepend(li);
-}
-
-async function send(body, label) {
-  const t = Date.now();
-  log(label + ' 보내는 중…');
-  const r = await call('https://script.google.com/macros/s/' + deploy + '/exec', body);
-  log(label + (r.ok ? ' 성공' : ' 실패: ' + r.error) + ' (' + (Date.now() - t) + 'ms)');
-  return r;
-}
-
-function keep(r) {
-  set('yc.device', JSON.stringify({ id: r.id, key: r.key }));
-  showDevice();
-}
-
-function device() {
-  try { return JSON.parse(get('yc.device')); } catch (e) { return null; }
-}
-
-function showDevice() {
-  const d = device();
-  $('device').textContent = '기기 열쇠: ' + (d && d.key ? '기억함 (프로필 ' + d.id + ')' : '없음');
-}
-
-// 브라우저 종류는 짧게. 카톡 안 브라우저는 KAKAOTALK가 붙는다.
-const ua = navigator.userAgent;
-const kind = /KAKAOTALK/i.test(ua) ? '카톡 안 브라우저'
-  : /CriOS|Chrome/.test(ua) ? '크롬'
-  : /Safari/.test(ua) ? '사파리' : '그 밖';
-const os = /iPhone|iPad/.test(ua) ? '아이폰' : /Android/.test(ua) ? '안드로이드' : 'PC';
-$('ua').textContent = '브라우저: ' + os + ' ' + kind + ' — ' + ua.slice(0, 160);
-$('store').textContent = '기억 저장소: ' + (storeOk ? '쓸 수 있음' : '못 씀 (이 창을 닫으면 잊음)');
-$('deploy').textContent = '서버 주소: ' + (deploy ? (m ? '링크에서 받음' : '기억한 것 씀') + ' (…' + deploy.slice(-6) + ')' : '없음');
-showDevice();
-
-if (!deploy) {
-  $('nolink').hidden = false;
-  document.querySelectorAll('button').forEach(b => { b.disabled = true; });
-}
-
-$('bProfiles').addEventListener('click', async () => {
-  const r = await send({ action: 'profiles' }, '프로필 목록');
-  if (!r.ok) return;
-  $('profiles').replaceChildren();
-  $('pick').replaceChildren();
-  for (const p of r.profiles) {
-    const li = document.createElement('li');
-    li.textContent = p.이름 + ' (' + p.id + (p.hasPin ? '' : ', 비밀번호 없음') + ')';
-    $('profiles').append(li);
-    $('pick').append(new Option(p.이름 + ' (' + p.id + ')', p.id));
-  }
-  log('프로필 ' + r.profiles.length + '개');
-});
-
-$('bAdd').addEventListener('click', async () => {
-  // 처음 만들 때만 초대코드가 든다. 기억해 두지 않는다(만든 뒤에는 기기 열쇠로 들어온다).
-  const r = await send({ action: 'addProfile', name: $('name').value, photo: '', pin: $('pin').value, invite: $('invite').value }, '프로필 만들기');
-  if (r.ok) keep(r);
-});
-
-$('bEnter').addEventListener('click', async () => {
-  const r = await send({ action: 'enter', id: $('pick').value, pin: $('pin2').value }, '들어오기');
-  if (r.ok) keep(r);
-});
-
-$('bLoad').addEventListener('click', async () => {
-  const d = device();
-  if (!d || !d.key) return log('읽기: 기억한 기기 열쇠가 없어요. 프로필을 만들거나 들어오세요.');
-  const r = await send({ action: 'load', key: d.key }, '읽기');
-  if (r.ok) {
-    log('나: ' + r.me + ' / ' + Object.keys(r.tabs).map(t => t + ' ' + r.tabs[t].length + '줄').join(', '));
-  } else if (r.error === 'auth') {
-    // 설계서 6절: 서버가 열쇠를 거절하면 기기 기억을 지운다.
-    set('yc.device', null);
-    showDevice();
-  }
-});
-</script>
+<!-- 모듈을 쓰지 않는다. 차례대로 읽는다: 날짜 셈 → 서버 → 화면 틀 → (화면 파일들은 ui.js 뒤에) -->
+<script src="logic.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
