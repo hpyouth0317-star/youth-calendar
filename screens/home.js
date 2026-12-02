@@ -75,7 +75,7 @@
     put(b.querySelector('.num'), soon ? String(x.days) : '오늘');
     b.querySelector('.u').hidden = !soon;
     put(b.querySelector('.nm'), r.이름);
-    put(b.querySelector('.dt'), fmtRange(r.날짜, r.끝날));
+    put(b.querySelector('.dt'), fmtSpan(r.날짜, r.끝날));
     put(b.querySelector('.mt'), meta);
     b.setAttribute('aria-label', r.이름 + ', ' + (soon ? x.days + '일 남음' : '오늘') + ', ' + meta + ', 자세히 보기');
   }

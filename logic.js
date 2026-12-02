@@ -78,6 +78,14 @@ function fmtRange(start, end) {
   return fmtDay(start) + ' – ' + tail;
 }
 
+// 홈 행사 카드의 짧은 꼴: '2월 12–14일 (금–일)'. 달이 바뀌면 '1월 30일–2월 1일 (토–월)'.
+function fmtSpan(start, end) {
+  if (!end || end === start) return fmtDay(start);
+  const days = ' (' + WEEKDAYS[weekdayOf(start)] + '–' + WEEKDAYS[weekdayOf(end)] + ')';
+  if (start.slice(0, 7) === end.slice(0, 7)) return fmtMD(start).slice(0, -1) + '–' + Number(end.slice(8)) + '일' + days;
+  return fmtMD(start) + '–' + fmtMD(end) + days;
+}
+
 // 홈 머리의 '12월 1일 화요일'. 오늘과 해가 다르면 해를 앞에 붙인다(시안 E-calm의 long).
 function fmtLong(ymd, today) {
   const year = ymd.slice(0, 4) !== today.slice(0, 4) ? Number(ymd.slice(0, 4)) + '년 ' : '';
@@ -509,7 +517,7 @@ function verseOf(data, today) {
 if (typeof module !== 'undefined') {
   module.exports = {
     todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, termOf,
-    fmtMD, fmtDay, fmtRange, fmtLong, fmtTime, dueLabel,
+    fmtMD, fmtDay, fmtRange, fmtSpan, fmtLong, fmtTime, dueLabel,
     alive, homeSections, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,

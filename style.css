@@ -12,7 +12,9 @@
 :root{
 /* 바탕 묶음: 바탕만 바꿀 때는 여기만 고친다(바꾸면 유리 위 글자의 대비를 다시 잰다) */
 --bg-base:#EFF5FF;--bg:var(--bg-base);
---sky:linear-gradient(180deg,#DBE7FF 0%,#E4EDFF 38%,#EFF5FF 70%,#F7FAFE 100%);
+/* 하늘 맨 위 색. 휴대폰 상태 표시줄 띠가 이 색을 받는다(index.html의 theme-color도 같은 값) */
+--bg-top:#DBE7FF;
+--sky:linear-gradient(180deg,var(--bg-top) 0%,#E4EDFF 38%,#EFF5FF 70%,#F7FAFE 100%);
 --blob-1:rgba(255,255,255,.42);--blob-2:rgba(214,206,255,.40);--blob-3:rgba(196,220,255,.45);
 /* 포인트색 묶음: acc 강조 · acc-d 눌림 · tint 틴트 면 · hot-bg 가장 가까운 카드 면
    shade 그림자 기운 · scrim 시트 덮개 · under 시트가 뜰 때 드러나는 화면 밑 */
@@ -53,7 +55,7 @@
 
 /* ③ 바탕 규칙 */
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:var(--under);font-family:'Pretendard',-apple-system,system-ui,sans-serif;color:var(--ink);font-feature-settings:'tnum' 0;word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+body{margin:0;overflow:hidden;background:var(--bg-top);font-family:'Pretendard',-apple-system,system-ui,sans-serif;color:var(--ink);font-feature-settings:'tnum' 0;word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
 [hidden]{display:none !important}
 a,a:hover{color:var(--ink)}
 ::selection{background:rgba(var(--acc-rgb),.22)}
@@ -69,7 +71,11 @@ a,a:hover{color:var(--ink)}
 .hit::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 
 /* ④ 틀: 화면 밑(.e-root) > 앞 화면(.home) > 하늘(.sky) · 스크롤 칸(.scrl) · 탭 바 */
-.e-root{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--under)}
+/* 화면 밑은 평소 하늘 맨 위 색이고, 판이 떠 앞 화면이 물러날 때(.sunk, ui.js pose)만 --under가 드러난다.
+   닫을 때는 앞 화면이 제자리로 돌아온 뒤(560ms)에 색을 바꾼다. 물러난 동안은 하늘 얼룩 흐름도 멈춘다(유리를 다시 흐리지 않게) */
+.e-root{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--bg-top);transition:background-color 0s linear 560ms}
+.e-root.sunk{background:var(--under);transition:none}
+.e-root.sunk .sky .b{animation-play-state:paused}
 .home{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:var(--bg);transform-origin:50% 0}
 .sky{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--sky)}
 .sky .b{position:absolute;display:block;border-radius:50%;filter:blur(80px);animation:drift 28s ease-in-out infinite alternate}
@@ -90,8 +96,11 @@ a,a:hover{color:var(--ink)}
 @keyframes skel{from{opacity:.45}to{opacity:1}}
 /* 처음 들어오기의 한 장(M-enter). 지금 장은 .cur, 지난 장은 왼쪽(.left), 앞으로 올 장은 오른쪽(.right) */
 .scr{position:absolute;inset:0;padding:96px var(--sp-x) var(--pad-b);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;transition:transform 560ms var(--spring),opacity 400ms ease}
+/* 지금 장이 아닌 장은 160ms 만에 사라지고 그 뒤로는 그리지 않는다(visibility). 들어오는 장의 유리 숫자판 아래로
+   나가는 장이 비치거나, 다 넘어간 뒤에도 흐림 면이 남아 그려지지 않게. 들어오는 장의 움직임은 시안 값 그대로 */
 .scr.right{transform:translateX(100%);opacity:0;pointer-events:none}
 .scr.left{transform:translateX(-30%);opacity:0;pointer-events:none}
+.scr.right,.scr.left{visibility:hidden;transition:transform 560ms var(--spring),opacity 160ms ease-out,visibility 0s linear 160ms}
 .scr-h{margin:40px 0 0;font-size:28px;font-weight:750;letter-spacing:-0.025em;text-align:center}
 .note{margin:16px 0 0;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.66);box-shadow:var(--rim),var(--lift-sm);font-size:14px;line-height:1.5;color:var(--ink);text-align:center}
 
@@ -169,9 +178,12 @@ a,a:hover{color:var(--ink)}
 .fold>div{overflow:hidden;min-height:0;padding:4px 24px 44px;margin:-4px -24px -44px}
 .fold.shut{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 480ms var(--spring),opacity 220ms ease,visibility 0s linear 480ms}
 /* 끌어 닫는 아래 판(.sheet): 뜨면 뒤 화면(.home)이 살짝 작아지고 어두워진다. 끄는 곳은 .grab */
-.home{transition:transform 560ms var(--spring),border-radius 560ms var(--spring),filter 560ms var(--spring)}
+/* 어둡게 하기는 filter:brightness(k) 대신 검은 덮개의 opacity(1-k)로 한다. 보이는 값은 같고, 유리가 든 화면 전체에 filter를 다시 걸지 않는다 */
+.home{transition:transform 560ms var(--spring),border-radius 560ms var(--spring)}
+.home::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none;transition:opacity 560ms var(--spring)}
+.home.drag::after{transition:none}
 .scrim{position:absolute;inset:0;background:rgb(var(--scrim-rgb));opacity:0;pointer-events:none;transition:opacity 560ms var(--spring)}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 58px);display:flex;flex-direction:column;overflow:hidden;background:var(--sheet-solid);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:32px 32px 0 0;box-shadow:var(--rim),0 -12px 40px rgba(var(--shade-rgb),.16);transform:translateY(105%);visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 58px);display:flex;flex-direction:column;overflow:hidden;background:var(--sheet-solid);border-radius:32px 32px 0 0;box-shadow:var(--rim),0 -12px 40px rgba(var(--shade-rgb),.16);transform:translateY(105%);visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
 .sheet.on{transform:none;visibility:visible;transition:transform 560ms var(--spring),visibility 0s}
 .home.drag,.scrim.drag,.sheet.drag{transition:none}
 .grab{flex:0 0 auto;touch-action:none;cursor:grab}
@@ -296,7 +308,7 @@ a,a:hover{color:var(--ink)}
 .bev svg{stroke-width:1.5}
 .cv.s34{width:34px;height:34px;font-size:14px;font-weight:650;box-shadow:none}
 /* 시작 화면: 홈 위를 덮는다. 끝나면(.out) 흐려지며 살짝 커지고, 홈(.rise)은 조금 뒤에 작게서 올라온다 */
-.splash{position:absolute;inset:0;isolation:isolate;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:0 34px;box-sizing:border-box;transition:opacity 1200ms cubic-bezier(.4,0,.2,1),transform 1600ms var(--spring),filter 1200ms cubic-bezier(.4,0,.2,1)}
+.splash{position:absolute;inset:0;isolation:isolate;display:flex;flex-direction:column;justify-content:center;padding:0 34px;box-sizing:border-box;transition:opacity 1200ms cubic-bezier(.4,0,.2,1),transform 1600ms var(--spring),filter 1200ms cubic-bezier(.4,0,.2,1)}
 .splash.out{opacity:0;transform:scale(1.025);filter:blur(10px);pointer-events:none}
 .sp-q{margin:0;font-size:25px;font-weight:650;line-height:1.6;letter-spacing:-0.02em}
 .sp-q .w{color:rgba(20,24,31,.12)}
@@ -308,8 +320,9 @@ a,a:hover{color:var(--ink)}
 .sp-skip{position:absolute;inset:0;border:0;background:transparent;cursor:pointer}
 .tap-hint{position:absolute;left:0;right:0;bottom:calc(var(--pad-b) + 24px);margin:0;text-align:center;font-size:13px;font-weight:500;color:var(--ink2);opacity:0;pointer-events:none}
 .splash.run .tap-hint{animation:fd 600ms cubic-bezier(.4,0,.2,1) 1500ms both}
-.home.pre>:not(.sky){transform:scale(.985);opacity:0}
-.home.rise>:not(.sky){transition:transform 1500ms var(--spring) 300ms,opacity 1100ms cubic-bezier(.4,0,.2,1) 300ms}
+.home.pre>:not(.sky){transform:scale(.985);opacity:0;visibility:hidden}
+/* 시안은 300ms 뒤에 올라오지만, 그러면 흐려지는 말씀과 홈 글자가 반투명으로 겹친다. 말씀이 거의 사라진 500ms 뒤로 미룬다 */
+.home.rise>:not(.sky){transition:transform 1500ms var(--spring) 500ms,opacity 1100ms cubic-bezier(.4,0,.2,1) 500ms}
 
 /* ⑥-5 홈 (P5). 출처는 M-home의 마지막에 이기는 값(인라인 style 포함). 행사 판은 M-home 안의 판.
    아이폰에서 판·목록을 끝까지 끌어도 화면 전체가 따라 끌리지 않게 넘침 스크롤을 가둔다 */
@@ -396,7 +409,8 @@ html,body{overscroll-behavior:none}
 .tab::before{content:'';position:absolute;top:8px;bottom:8px;left:0;right:0;border-radius:24px;background:var(--drop);box-shadow:var(--drop-sh);opacity:0;transition:opacity 300ms ease;z-index:-1}
 .tab.on::before{opacity:1}
 .tab .nm,.tab.on .nm{transition:opacity 300ms ease}
-.home{transform:none !important;filter:none !important;border-radius:0 !important}
+.home{transform:none !important;border-radius:0 !important}
+.home::after{display:none}
 .press:active,.chk:active,.toast,.fab.hide{transform:none}
 .chk .fill{transform:none;opacity:0;transition:opacity 300ms ease}
 .chk.on .fill{opacity:1}
@@ -410,6 +424,7 @@ html,body{overscroll-behavior:none}
 .as.on,.sheet.on{opacity:1;transition:opacity 300ms ease,visibility 0s}
 .scr.left,.scr.right{transform:none}
 .scr{transition:opacity 450ms cubic-bezier(.4,0,.2,1)}
+.scr.left,.scr.right{transition:opacity 160ms ease-out,visibility 0s linear 160ms}
 .ok{transition:opacity 500ms ease 120ms;transform:none;opacity:0}
 .cur .ok{opacity:1}
 .shake{animation:none}

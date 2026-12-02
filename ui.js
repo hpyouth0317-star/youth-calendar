@@ -15,7 +15,7 @@ const Hand = {
 const Ui = typeof document === 'undefined' ? null : (() => {
   const TABS = ['home', 'calendar', 'events', 'meetings'];
   const $ = id => document.getElementById(id);
-  const bar = $('tabbar'), fab = $('fab'), toastEl = $('toast'), home = document.querySelector('.home');
+  const bar = $('tabbar'), fab = $('fab'), toastEl = $('toast'), home = document.querySelector('.home'), root = home.parentNode;
   const screens = {}; // 이름 → { show(params): 화면에 들어올 때, render(data): 자료가 바뀔 때, fab(): + 단추 }
   let cur = '';       // 지금 보이는 화면 이름
 
@@ -172,13 +172,15 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   // 열면 초점이 안으로 가고(data-first가 있으면 그것), 뒤 화면은 inert로 막는다. 닫으면 연 단추로 초점이 돌아온다.
   const scrim = $('scrim'), scrim2 = $('scrim2');
   const opened = []; // 열린 판, 맨 위가 마지막
-  // 끌어 내린 거리 y에 따라 뒤 화면을 물린다. null이면 제자리.
+  // 끌어 내린 거리 y에 따라 뒤 화면을 물린다. null이면 제자리. 물러난 동안 화면 밑(.e-root.sunk)에 --under가 드러난다.
+  // 어둡게 하기는 --dim(검은 덮개 .home::after의 opacity = 1 - 밝기)로 한다.
   function pose(y) {
     const s = home.style;
-    if (y === null) { s.transform = s.filter = s.borderRadius = scrim.style.opacity = scrim.style.pointerEvents = ''; return; }
+    root.classList.toggle('sunk', y !== null);
+    if (y === null) { s.transform = s.borderRadius = scrim.style.opacity = scrim.style.pointerEvents = ''; s.removeProperty('--dim'); return; }
     const p = Math.min(Math.max(y, 0) / 700, 1), k = 0.92 + 0.08 * p;
     s.transform = 'scale(' + k.toFixed(4) + ') translateY(' + (12 * (1 - p)).toFixed(1) + 'px)';
-    s.filter = 'brightness(' + k.toFixed(3) + ')';
+    s.setProperty('--dim', (1 - k).toFixed(3));
     s.borderRadius = '28px';
     scrim.style.opacity = (0.28 * (1 - p)).toFixed(3);
     scrim.style.pointerEvents = 'auto';
