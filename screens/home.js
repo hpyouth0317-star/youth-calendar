@@ -165,7 +165,7 @@
   $('h-meet-b').addEventListener('click', () => { /* 회의 상세는 P14 */ });
 
   Ui.screen('home', {
-    fab() { /* 추가 화면은 P7 */ },
+    fab() { Edit.open(); },
     render(d) {
       today = todayYmd();
       main.classList.remove('wait');

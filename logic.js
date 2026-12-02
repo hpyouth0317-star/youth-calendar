@@ -530,6 +530,49 @@ function verseOf(data, today) {
   return r ? { text: r.본문, ref: r.장절 } : null;
 }
 
+// ── L5. 추가·수정 화면의 날짜 고르기 (P7) ─────────────
+// 펼침 달력은 월요일부터(설계서 0절 12번). 달은 'YYYY-MM' 글자로 다룬다.
+
+// 'YYYY-MM'을 n달 옮긴다.
+function addMonth(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const t = y * 12 + m - 1 + n;
+  return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0');
+}
+
+// '2026년 12월'
+function fmtMonth(ym) {
+  return Number(ym.slice(0, 4)) + '년 ' + Number(ym.slice(5, 7)) + '월';
+}
+
+// 펼침 달력 한 달의 칸. 월요일 칸부터 앞의 빈칸은 null, 그 뒤로 그달의 날('YYYY-MM-DD')들.
+// 날마다 칸 차례 % 7이 달력 탭(monthGrid)의 같은 날 자리와 같다.
+function monthCells(ym) {
+  const first = ym + '-01';
+  const lead = (weekdayOf(first) + 6) % 7;
+  const n = diffDays(first, addMonth(ym, 1) + '-01');
+  return Array.from({ length: lead }, () => null).concat(Array.from({ length: n }, (_, i) => addDays(first, i)));
+}
+
+// 날 누르기(설계서 7절 ⑩). d는 { a: 시작, b: 기간 끝 또는 '' }.
+// 여러 날(행사): 첫 누름이 시작, 다른 날을 누르면 기간(순서는 알아서), 셋째 누름은 새로. 같은 날을 다시 누르면 그대로.
+// 하루짜리(회의·할 일): 늘 그날 하나.
+function pickRange(d, ymd, multi) {
+  if (!multi || !d.a || d.b) return { a: ymd, b: '' };
+  if (ymd === d.a) return d;
+  return ymd < d.a ? { a: ymd, b: d.a } : { a: d.a, b: ymd };
+}
+
+// 고른 날 요약. kind는 '행사'·'회의'·'할일'. 고르지 않았으면 ''.
+// 행사 '12월 6일 (일) · 하루' · '2월 12일 (금) – 14일 (일) · 3일', 회의 '12월 6일 (일)', 할 일 '12월 3일 (목) · D-2'.
+// 할 일의 먼 기한(7일 넘게)은 dueLabel이 날짜를 다시 적으므로 꼬리를 붙이지 않는다(같은 정보를 두 번 보이지 않기).
+function pickLabel(kind, a, b, today) {
+  if (!a) return '';
+  if (kind === '회의') return fmtDay(a);
+  if (kind === '할일') { const d = dueLabel(a, today); return fmtDay(a) + (d.tone === 'far' ? '' : ' · ' + d.text); }
+  return fmtRange(a, b) + ' · ' + (b && b !== a ? diffDays(a, b) + 1 + '일' : '하루');
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -538,5 +581,6 @@ if (typeof module !== 'undefined') {
     alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
+    addMonth, fmtMonth, monthCells, pickRange, pickLabel,
   };
 }

@@ -626,3 +626,63 @@ test('verseOf: 시트 줄 순서와 상관없이 번호 차례로 고르고, 없
   assert.equal(L.verseOf({}, '2026-12-01'), null);
   assert.equal(L.verseOf(null, '2026-12-01'), null);
 });
+
+// ── L5 (P7 추가·수정의 날짜 고르기) ──
+
+test('addMonth·fmtMonth: 해를 넘는다', () => {
+  assert.equal(L.addMonth('2026-12', 1), '2027-01');
+  assert.equal(L.addMonth('2027-01', -1), '2026-12');
+  assert.equal(L.addMonth('2026-12', 14), '2028-02');
+  assert.equal(L.addMonth('2026-03', -15), '2024-12');
+  assert.equal(L.fmtMonth('2027-02'), '2027년 2월');
+});
+
+test('monthCells: 월요일부터, 앞 빈칸은 null, 그달 날수만큼', () => {
+  const dec = L.monthCells('2026-12'); // 2026-12-01은 화요일
+  assert.equal(dec[0], null);
+  assert.equal(dec[1], '2026-12-01');
+  assert.equal(dec.length, 1 + 31);
+  assert.equal(L.monthCells('2027-02')[0], '2027-02-01'); // 월요일로 시작하는 달은 빈칸 없음
+  assert.equal(L.monthCells('2027-02').length, 28);
+  assert.equal(L.monthCells('2028-02').length, 1 + 29); // 2028-02-01은 화요일, 윤년
+  assert.equal(L.monthCells('2026-11').filter(x => x === null).length, 6); // 2026-11-01은 주일 → 맨 끝 칸
+  // 칸 자리 % 7: 0 = 월요일 … 6 = 주일
+  for (const ym of ['2026-11', '2026-12', '2027-01', '2027-02', '2027-08']) {
+    L.monthCells(ym).forEach((d, i) => { if (d) assert.equal((L.weekdayOf(d) + 6) % 7, i % 7, d); });
+  }
+});
+
+test('monthCells: 달력 탭(monthGrid)과 같은 날이 같은 자리', () => {
+  for (const ym of ['2026-11', '2026-12', '2027-02', '2027-05']) {
+    const [y, m] = ym.split('-').map(Number);
+    const col = {};
+    L.monthGrid({}, y, m, '2026-12-01').forEach(w => w.forEach((c, i) => { if (c.inMonth) col[c.ymd] = i; }));
+    L.monthCells(ym).forEach((d, i) => { if (d) assert.equal(col[d], i % 7, d); });
+  }
+});
+
+test('pickRange: 행사는 시작 → 기간(순서 알아서) → 새로, 하루짜리는 늘 새로', () => {
+  const none = { a: '', b: '' };
+  let d = L.pickRange(none, '2027-02-12', true);
+  assert.deepEqual(d, { a: '2027-02-12', b: '' });
+  assert.deepEqual(L.pickRange(d, '2027-02-12', true), d); // 같은 날 다시: 그대로
+  d = L.pickRange(d, '2027-02-14', true);
+  assert.deepEqual(d, { a: '2027-02-12', b: '2027-02-14' });
+  assert.deepEqual(L.pickRange({ a: '2027-02-14', b: '' }, '2027-02-12', true), { a: '2027-02-12', b: '2027-02-14' }); // 앞날을 눌러도
+  assert.deepEqual(L.pickRange(d, '2027-03-01', true), { a: '2027-03-01', b: '' }); // 셋째 누름은 새로
+  assert.deepEqual(L.pickRange({ a: '2026-12-06', b: '' }, '2026-12-07', false), { a: '2026-12-07', b: '' });
+});
+
+test('pickLabel: 종류마다 요약 한 줄', () => {
+  const T = '2026-12-01';
+  assert.equal(L.pickLabel('행사', '2027-02-12', '2027-02-14', T), '2월 12일 (금) – 14일 (일) · 3일');
+  assert.equal(L.pickLabel('행사', '2026-12-06', '', T), '12월 6일 (일) · 하루');
+  assert.equal(L.pickLabel('행사', '2027-01-30', '2027-02-01', T), '1월 30일 (토) – 2월 1일 (월) · 3일');
+  assert.equal(L.pickLabel('회의', '2026-12-06', '', T), '12월 6일 (일)');
+  assert.equal(L.pickLabel('할일', '2026-12-03', '', T), '12월 3일 (목) · D-2');
+  assert.equal(L.pickLabel('할일', '2026-11-29', '', T), '11월 29일 (일) · 2일 지남');
+  assert.equal(L.pickLabel('할일', '2026-12-25', '', T), '12월 25일 (금)'); // 먼 기한은 날짜를 두 번 적지 않는다
+  assert.equal(L.pickLabel('할일', '2026-12-01', '', T), '12월 1일 (화) · 오늘');
+  assert.equal(L.pickLabel('회의', '', '', T), '');
+});
+
