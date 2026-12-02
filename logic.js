@@ -292,6 +292,14 @@ function pastEvents(data, name, today, selfId) {
     .map(x => x.row);
 }
 
+// "지난 사안 가져오기" 위쪽 알약의 지난 회의들: 날짜가 오늘이거나 지난 회의, 최근 순. 날짜 미정 회의는 뺀다.
+// 오늘 회의도 넣는다(회의를 마치고 바로 다음 회의를 만들 때). selfId는 지금 고치는 회의.
+function pastMeetings(data, today, selfId) {
+  return alive(data).일정
+    .filter(r => r.종류 === '회의' && r.날짜 && r.날짜 <= today && r.id !== selfId)
+    .sort(byDate).reverse();
+}
+
 // 지난 기한을 행사 날짜가 달라진 만큼 옮긴다(설계서 0절 22번, 7절).
 // 옮길 날수 = 새 시작일 − 지난 시작일. 끝날은 쓰지 않는다. 기한이 없으면 그대로 비운다.
 function moveDue(due, fromStart, toStart) {
@@ -716,7 +724,7 @@ if (typeof module !== 'undefined') {
     todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, weekOfMonth, weekLabel, termOf,
     fmtMD, fmtDay, fmtRange, fmtRangeY, fmtSpan, fmtLong, fmtTime, dueLabel,
     alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
-    pastEvents, moveDue, importFromEvent, openIssues, newId,
+    pastEvents, pastMeetings, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
     addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
     markParts, excerpt, searchAll, kindCounts, pickKind,

@@ -217,6 +217,7 @@
           <ul id="evp-l" class="evp-l" aria-labelledby="evp-th"></ul>
           <button type="button" id="evp-add" class="addrow"><span class="ap" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>할 일 더하기</button>
         </div>
+        <div id="evp-imw" class="evp-im" hidden><button type="button" id="evp-im" class="ghostb" aria-haspopup="dialog">지난 행사정보 가져오기</button></div>
       </section>
       <section id="evp-mn" class="evp-s" hidden>
         <h3 class="evp-mh"><button type="button" class="fh" aria-expanded="false" aria-controls="evp-mf"><span>관련 회의록</span><span id="evp-mc" class="evp-mc"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
@@ -355,6 +356,8 @@
               <button type="button" id="ad-iss-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>사안 더하기</button>
             </fieldset>
           </div></div>
+          <!-- 지난 행사정보 가져오기(행사) · 지난 사안 가져오기(회의). 가져올 지난 것이 없으면 숨는다 -->
+          <div id="ad-imw" class="p32" hidden><button type="button" id="ad-im" class="press gb hs-all imp-b" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="ad-im-t"></span></button></div>
         </div></div>
         <!-- 할 일: 맡은이(여러 명, 프로필 탭에서) · 체크리스트 -->
         <div id="ad-to" class="fx"><div>
@@ -378,6 +381,26 @@
     </div>
     <div id="ad-tst" class="tst" aria-hidden="true"><span>저장하지 못했어요</span><button type="button" id="ad-re" class="press">다시 하기</button></div>
     <p id="ad-live" class="sr" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 지난 행사정보 가져오기 · 지난 사안 가져오기(screens/import.js, 시안 M-add · M-event의 아래 판). 추가 판(z 2) 위에 오도록 z 3(style.css ⑥-12).
+       위쪽 알약으로 지난 행사(회의)를 고르고 체크로 고른다. "이미 있음"은 고를 수 없다 -->
+  <section id="im" class="as im" role="dialog" aria-modal="true" aria-labelledby="im-t" tabindex="-1">
+    <span class="handle" aria-hidden="true"></span>
+    <h2 id="im-t" class="as-h"></h2>
+    <fieldset class="im-src"><legend id="im-lg" class="sr"></legend><div id="im-pills" class="pills"></div></fieldset>
+    <p id="im-none" class="im-none" hidden></p>
+    <div id="im-b" class="imb">
+      <div class="im-all"><label for="im-all">모두 고르기</label><span class="swc"><input id="im-all" type="checkbox" role="switch"><span class="trk" aria-hidden="true"></span></span></div>
+      <ul id="im-l" class="im-l"></ul>
+      <p id="im-note" class="im-note"></p>
+    </div>
+    <div id="im-pr" class="im-pr">
+      <span class="im-pt"><label for="im-place">장소도 가져오기</label><span id="im-pd" class="im-pd"></span></span>
+      <span class="swc"><input id="im-place" type="checkbox" role="switch" aria-describedby="im-pd"><span class="trk" aria-hidden="true"></span></span>
+    </div>
+    <div class="as-btns"><button type="button" id="im-go" class="imgo press" disabled>가져오기</button><button type="button" id="im-no" class="bigb gb press">취소</button></div>
+    <p id="im-live" class="sr" role="status" aria-live="polite"></p>
   </section>
 
   <!-- 알림 창·프로필 창(screens/notice.js · profile.js, 시안 M-home · M-wide). 종·프로필 단추 아래로 떨어지는 떠 있는 유리 창.
@@ -433,6 +456,7 @@
 <script src="screens/splash.js?v=2612021855"></script>
 <script src="screens/notice.js?v=2612021855"></script>
 <script src="screens/profile.js?v=2612021855"></script>
+<script src="screens/import.js?v=2612021855"></script>
 <script src="screens/edit.js?v=2612021855"></script>
 <script src="screens/find.js?v=2612021855"></script>
 <script src="screens/events.js?v=2612021855"></script>

@@ -77,6 +77,7 @@ const EventPage = (() => {
     b.firstChild.style.width = (items.length ? Math.round(done / items.length * 100) : 0) + '%';
     Ui.sync(list, items.map(row => ({ row })), makeRow, fillRow, Ui.fold);
     $('evp-none').hidden = list.children.length > 0;
+    $('evp-imw').hidden = !Import.has('행사', ev.이름, ev.id); // 지난 행사가 하나도 없으면 단추를 숨긴다
     // 관련 회의록: 없으면 묶음째 숨긴다. 회의록 페이지(P15)가 생기면 줄을 누르면 그리로 간다
     const mins = relatedMinutes(d.tabs, ev.이름), ml = $('evp-ml');
     $('evp-mn').hidden = !mins.length;
@@ -147,10 +148,30 @@ const EventPage = (() => {
     });
   });
 
+  // 지난 행사정보 가져오기: 고른 할 일(과 체크리스트 줄)을 이 행사의 날짜로 기한을 옮겨 바로 저장한다.
+  // 맡은이·끝냄은 비운다. 장소도 가져오기를 켰으면 이 행사의 장소도 함께 바꾼다
+  $('evp-im').addEventListener('click', () => {
+    const ev = findEv();
+    if (!ev) return;
+    const have = Api.data.tabs.항목.filter(r => isTodo(r) && !r.지움 && r.일정id === ev.id).map(r => r.내용);
+    Import.open({ kind: '행사', name: ev.이름, start: ev.날짜, selfId: ev.id, have, done(rows, src, pl) {
+      const items = [], ids = [];
+      for (const r of rows) {
+        const id = newId();
+        ids.push(id);
+        items.push({ id, 종류: '할일', 내용: r.내용, 일정id: ev.id, 부모id: '', 기한: moveDue(r.기한, src.날짜, ev.날짜), 맡은이: '', 끝냄: '' });
+        for (const c of r.체크리스트) items.push({ id: newId(), 종류: '할일', 내용: c, 일정id: '', 부모id: id, 기한: '', 맡은이: '', 끝냄: '' });
+      }
+      const tabs = { 항목: items };
+      if (pl) tabs.일정 = [{ id: ev.id, 장소: pl }];
+      ids.forEach((id, i) => fresh.set(id, 260 + i * 40)); // 판이 내려간 뒤 40ms 간격으로 하나씩 들어온다
+      const send = () => Api.save(tabs).then(r => { if (!r.ok) Ui.failed(send); });
+      send();
+      Ui.toast(rows.length + '개를 가져왔어요', null, null, 2500);
+    } });
+  });
+
   Ui.watch(d => { if (evId && page.classList.contains('on')) fill(d); });
 
-  // 가져오기(P12)가 막 넣은 할 일 id들: 다음에 그릴 때 40ms 간격으로 하나씩 들어온다
-  function arrive(ids) { ids.forEach((id, i) => fresh.set(id, 260 + i * 40)); }
-
-  return { open, arrive, current: () => evId };
+  return { open, current: () => evId };
 })();

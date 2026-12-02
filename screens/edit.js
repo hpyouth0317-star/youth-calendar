@@ -8,6 +8,8 @@
 //                                                 다른 분이 이미 지웠으면 열지 않고 "다른 분이 지운 일정이에요."
 // 저장은 Api.save 한 번. 서버가 받으면 "저장했어요"가 잠깐 보이고 닫힌다. 실패하면 판을 닫지 않고 적던 것을 그대로 둔다.
 // 날짜·시간 셈(달 칸, 기간 고르기, 요약 줄, 바퀴 ↔ 'HH:MM')은 logic.js(monthCells · pickRange · pickLabel · toHm · fromHm)에서만 한다.
+// "더 적기" 안 "지난 행사정보 가져오기"·"지난 사안 가져오기"는 screens/import.js의 판을 연다. 가져온 할 일은 줄에 담아 두었다가
+// 저장할 때의 행사 시작일로 기한을 옮긴다(moveDue, 설계서 0절 22번). 날짜를 고르기 전에는 기한 미리보기를 숨긴다.
 
 const Edit = (() => {
   const $ = id => document.getElementById(id);
@@ -158,6 +160,18 @@ const Edit = (() => {
     flag($('ad-ev'), 'on', k === '행사');
     flag($('ad-is'), 'on', isM);
     showField(pl, $('ad-pl-c'), $('ad-pl-e'), f.place);
+    // 가져오기 단추: 가져올 지난 행사(회의)가 있을 때만
+    $('ad-imw').hidden = isT || !Import.has(k, s.name.trim(), s.orig ? s.id : '');
+    put($('ad-im-t'), k === '행사' ? '지난 행사정보 가져오기' : '지난 사안 가져오기');
+    // 가져온 할 일의 기한 미리보기: 행사 날짜를 고른 뒤에만, 지금 고른 시작일로 옮긴 값
+    for (const r of s.todos) {
+      const el = r.src && $('ad-r-' + r.id) && $('ad-r-' + r.id).parentNode.querySelector('.due');
+      if (!el) continue;
+      const due = s.dates.행사.a && r.src.due ? dueLabel(moveDue(r.src.due, r.src.start, s.dates.행사.a), today) : null;
+      put(el, due ? due.text : '');
+      el.className = 'due ' + (due ? due.tone : 'none');
+      el.hidden = !due;
+    }
     // 할 일: 일정 알약 · 맡은이 칩 · 체크리스트 수
     flag($('ad-tl'), 'on', isT);
     flag($('ad-to'), 'on', isT);
@@ -332,6 +346,7 @@ const Edit = (() => {
     const li = document.createElement('li');
     li.innerHTML = '<label class="sr"></label><input class="in" type="text" autocomplete="off" maxlength="200"><button type="button" class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const [lab, inp, del] = li.children;
+    if (key === 'todos') del.insertAdjacentHTML('beforebegin', '<span class="due" hidden></span>'); // 가져온 할 일의 옮겨질 기한
     if (LISTS[key].chk) { // 체크리스트 줄: 앞에 완료 동그라미, 글 칸에 줄이 그어진다(.tt)
       inp.classList.add('tt');
       li.prepend(Ui.chk('', r.done, on => { r.done = on; paint(); }));
@@ -369,6 +384,27 @@ const Edit = (() => {
     }
     names(key);
   }
+
+  // ── 지난 행사정보 · 지난 사안 가져오기 ── 고른 줄을 목록 끝에 담는다(판이 내려간 뒤 40ms 간격으로 하나씩 들어온다)
+  $('ad-im').addEventListener('click', () => {
+    if (!s) return;
+    const k = s.kind, key = k === '행사' ? 'todos' : 'issues', mine = s;
+    Import.open({ kind: k, name: s.name.trim(), start: s.dates.행사.a, selfId: s.orig ? s.id : '', have: s[key].map(r => r.text), done(rows, src, place) {
+      if (s !== mine) return;
+      rows.forEach((x, i) => {
+        const r = { id: newId(), text: x.내용 };
+        if (k === '행사') { r.src = { due: x.기한, start: src.날짜 }; r.checks = x.체크리스트.map(t => ({ id: newId(), text: t })); }
+        s[key].push(r);
+        const li = makeRow(key, r);
+        li.style.animationDelay = 260 + i * 40 + 'ms';
+        LISTS[key].ul.append(li);
+      });
+      names(key);
+      if (place) { s.place = place; pl.value = place; }
+      paint();
+      say(rows.length + '개를 가져왔어요');
+    } });
+  });
 
   // ── 할 일의 일정 알약과 맡은이 칩 ── 열 때마다 자료에서 새로 만든다. 맡은이는 시트의 프로필에서만 나온다
   function drawPicks() {
@@ -446,7 +482,13 @@ const Edit = (() => {
     for (const r of kids) {
       const t = r.text.trim(), before = was.get(r.id);
       was.delete(r.id);
-      if (!before) { if (t) items.push(Object.assign({ id: r.id, 내용: t }, extra, extra.부모id ? { 끝냄: r.done ? today : '' } : {})); continue; }
+      if (!before) {
+        if (!t) continue;
+        // 가져온 할 일: 기한은 지금(저장할 때) 행사 시작일로 옮기고, 체크리스트 줄을 함께 만든다
+        items.push(Object.assign({ id: r.id, 내용: t }, extra, extra.부모id ? { 끝냄: r.done ? today : '' } : {}, r.src ? { 기한: moveDue(r.src.due, r.src.start, d.a) } : {}));
+        for (const c of r.checks || []) items.push({ id: c.id, 종류: '할일', 내용: c.text, 일정id: '', 부모id: r.id });
+        continue;
+      }
       if (!t) { items.push({ id: r.id, 지움: '1' }); continue; }
       const ch = {};
       if (t !== before.내용) ch.내용 = t;
