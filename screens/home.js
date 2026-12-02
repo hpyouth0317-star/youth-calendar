@@ -2,6 +2,7 @@
 // 홈(설계서 7절 ③, 시안 M-home). 위에서부터: 말씀 줄·종·프로필(P4) → 날짜·"이번 주"·"남은 일 n개"
 // → 예정된 행사 카드(옆으로 넘김, 가장 가까운 것은 틴트 유리) → 할 일 → 다음 회의 카드.
 // 행사 카드를 누르면 아래 판(#h-sheet)이 올라온다. 세 묶음은 logic.js의 homeSections가 고른다.
+// 넓은 화면에서는 같은 판이 오른쪽에서 밀려 나오거나(640~900) 오른쪽 상세 창에 뜬다(900 위, Ui.detail).
 // Api.save·saveLater는 곧바로 render를 부른다. 줄을 통째로 다시 만들면 체크가 차오르는 모습과
 // 지운 줄이 접히는 모습(.gone)이 끊기므로, sync가 id로 있는 요소를 찾아 고쳐 쓴다.
 // 종과 프로필 동그라미는 자리만이다. 누르면 열리는 창은 P6이 #h-bell · #h-me-b에 건다.
@@ -65,7 +66,7 @@
   function makeCard() {
     const li = document.createElement('li');
     li.innerHTML = '<button type="button" class="press card rel ev"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="nm"></span><span class="sub dt"></span><span class="mt"></span></button>';
-    li.firstChild.addEventListener('click', () => openSheet(li.dataset.id));
+    li.firstChild.addEventListener('click', () => { openSheet(li.dataset.id); Ui.paneShut(false); paneLabel(); }); // 접힌 상세 창은 펼친다
     return li;
   }
   function fillCard(li, x) {
@@ -135,12 +136,29 @@
     $('hs-pg').hidden = sList.hidden = !list.length;
     sync(sList, list.map(row => ({ row })), makeItem, fillItem, n => n.remove());
   }
+  // 상세 창에 띄운 카드에 테(.sel, 900 위에서만 보인다)
+  const mark = () => { for (const c of cards.children) c.firstChild.classList.toggle('sel', c.dataset.id === evId); };
   function openSheet(id) {
+    const swap = evId && evId !== id; // 900 위에서 다른 행사로 바꿀 때만 내용이 살짝 떠오른다
     evId = id;
     fillSheet(Api.data);
-    $('hs-body').scrollTop = 0;
-    Ui.open(sheet, () => { evId = ''; });
+    Ui.detail(sheet, () => { evId = ''; mark(); });
+    mark();
+    $('hs-body').scrollTop = sheet.scrollTop = 0;
+    if (swap) { sheet.classList.remove('swap'); void sheet.offsetWidth; sheet.classList.add('swap'); }
   }
+  // 상세 창 단추: 900 위는 접고 펴기, 640~900은 가장 가까운 행사를 밀어 내보인다
+  const paneB = $('h-pane');
+  function paneLabel() {
+    const on = Ui.wide() && !Ui.paneShut();
+    paneB.setAttribute('aria-pressed', on);
+    paneB.setAttribute('aria-label', on ? '상세 창 숨기기' : '상세 창 보이기');
+  }
+  paneB.addEventListener('click', () => {
+    if (Ui.wide()) Ui.paneShut(!Ui.paneShut());
+    else if (cards.firstChild) openSheet(cards.firstChild.dataset.id);
+    paneLabel();
+  });
   $('hs-x').addEventListener('click', () => Ui.close(sheet));
   $('hs-all').addEventListener('click', () => { /* 행사 상세는 P11 */ });
   $('h-meet-b').addEventListener('click', () => { /* 회의 상세는 P14 */ });
@@ -173,6 +191,8 @@
       sync(cards, s.events, makeCard, fillCard, n => n.remove());
       cards.hidden = !s.events.length;
       $('h-ev-none').hidden = s.events.length > 0;
+      paneB.hidden = !s.events.length;
+      mark();
 
       sync(todos, s.todos, makeTodo, fillTodo, fold);
       const any = todos.children.length > 0; // 접히는 중인 줄도 셈한다
@@ -187,6 +207,8 @@
         put($('hm-b'), m.row.이름 + ' · 사안 ' + m.issues + '개');
       }
       if (evId) fillSheet(d);
+      else if (Ui.wide() && s.events.length) openSheet(s.events[0].row.id); // 900 위: 상세 창은 늘 펼친다. 처음엔 가장 가까운 행사
+      paneLabel();
     },
   });
 })();

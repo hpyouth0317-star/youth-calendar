@@ -1,7 +1,7 @@
 /* 청년부 달력: 공통 값과 앱 틀 (P1).
    값의 출처는 시안 M-home(5안 우윳빛 유리 + 2026-12-02 리뷰 반영)과 설계서 8절이다.
    시안에 층층이 쌓인 규칙(G → 5안 → M → 리뷰)을 마지막에 이기는 값만 남겨 옮겼다. 값은 바꾸지 않는다.
-   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
+   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
    새 부품의 규칙은 ⑦ 앞에 넣고, ⑦의 세 묶음에는 줄만 더한다. 투명도 줄이기가 파일 맨 뒤여야
    대비 높이기와 함께 켜도 흰 불투명 면이 이긴다. */
 
@@ -401,6 +401,115 @@ html,body{overscroll-behavior:none}
 .hs-foot{flex:0 0 auto;padding:8px 24px var(--pad-b);touch-action:none}
 .hs-all{width:100%;display:flex;align-items:center;justify-content:center;min-height:52px;border:0;border-radius:26px;font:600 16px 'Pretendard',system-ui,sans-serif;cursor:pointer}
 
+/* ⑥-6 넓은 화면 (W1·W2 앞당김). 값은 M-wide의 마지막에 이기는 값, 구성은 F-wide. 폰(640 아래)은 이 묶음의 영향을 받지 않는다.
+   640~900: 아이콘 메뉴 84 + 본문, 상세는 오른쪽에서 밀려 나오는 판 · 900~1180: 아이콘 메뉴 + 본문 + 상세 창 360 · 1180 위: 글자 메뉴 248 + 본문 + 상세 창 400.
+   탭 바(#tabbar)가 왼쪽 메뉴가 되고 + 단추(#fab)가 메뉴 맨 아래 "새로 추가"가 된다. 상세 창은 .sheet를 Ui.detail로 띄운 것(.e-root.pane, 접으면 .pclosed).
+   칸마다 따로 스크롤한다: 메뉴는 고정, 본문은 .scrl, 상세 창은 제 안에서 */
+.brand,.fab .fl,.wo,.vact .pane-b{display:none}
+@media (min-width:640px){
+:root{--side:84px}
+/* 판이 떠도 뒤 화면은 물러나지 않는다(M-wide의 밀려 나오는 상세는 덮개만 깐다) */
+.home{transform:none !important;border-radius:0 !important}
+.home::after{display:none}
+/* 처음 들어오기·시작 화면·확인 창은 가운데 좁은 칸으로 */
+.enter{max-width:480px;margin:0 auto}
+.splash{padding:0 max(34px,calc(50% - 240px))}
+.as{max-width:480px;margin:0 auto}
+/* 빛 덩어리: 큰 화면 너비에 맞게 키우고 본문 쪽으로 */
+.sky .b{filter:blur(110px)}
+.sky .b1{width:46vw;height:46vw;left:-12vw;top:-10vw}
+.sky .b2{width:44vw;height:44vw;left:40vw;right:auto;top:26vh}
+.sky .b3{width:42vw;height:42vw;left:8vw;bottom:-18vw}
+/* 왼쪽 메뉴: 떠 있는 유리 판. 고른 칸은 틴트 면 + 강조색 */
+.tabbar{left:12px;top:12px;bottom:12px;right:auto;width:calc(var(--side) - 12px);height:auto;flex-direction:column;align-items:center;gap:2px;padding:28px 10px 20px;border-radius:28px;box-shadow:var(--rim),var(--lift-sm)}
+.tab-drop,.tab .nm{display:none}
+.tabbar .tab::before{content:none}
+.tab,.tab.on{flex:0 0 auto;width:52px;height:44px;gap:12px;border-radius:12px;color:var(--ink);transition:background 200ms ease,color 300ms ease}
+.tab.on{background:var(--drop);box-shadow:var(--drop-sh);color:var(--acc-ink)}
+.tab svg,.tab.on svg,.tab.on .w{stroke-width:1.8}
+.tab svg{width:22px;height:22px}
+.tab:focus-visible{outline-offset:3px;border-radius:12px}
+/* 새로 추가: 메뉴 맨 아래. 알림이 떠도 숨지 않는다(겹치지 않으므로) */
+.fab,.fab.hide{z-index:1;left:22px;right:auto;bottom:32px;width:52px;height:48px;border-radius:26px;gap:8px;box-shadow:var(--fill-sh);font:600 15px 'Pretendard',system-ui,sans-serif;opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.fab svg{width:20px;height:20px;stroke-width:2.4}
+/* 알림: 화면 가운데 아래 */
+.toast,.toast.low{left:50%;right:auto;bottom:28px;width:380px;margin-left:-190px}
+/* 본문 */
+.scrl{left:var(--side);padding:32px 28px 44px;-webkit-mask-image:none;mask-image:none;transition:right 560ms var(--spring)}
+.sec{margin:var(--sp-sec) 0 0}
+#h-ev-none{margin:0}
+.wo{display:block}
+/* 머리: 말씀 줄은 맨 위 한 줄, 그 아래 왼쪽은 날짜·제목·남은 일, 오른쪽은 상세 창·종·프로필 */
+.hd{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:start}
+.vrow{display:contents}
+.vbtn{grid-area:1/1/2/3;margin-bottom:16px}
+.vact{grid-area:2/2/5/3}
+.vact .pane-b{display:flex}
+.hday{grid-area:2/1}
+.hd .ttl{grid-area:3/1;font-size:40px;letter-spacing:-0.03em;line-height:1.1}
+.hleft{grid-area:4/1;margin-top:8px;min-height:0}
+/* 행사 카드: 줄 대신 칸. 900 아래는 2×2 */
+.sk-cards,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;overflow:visible}
+.ev{width:100%}
+/* 할 일: 유리 판 하나에 줄을 실선으로 나눈다. 행사 이름은 기한 앞 작은 꼬리표 */
+.todos{padding:0}
+.todos .sw{border-radius:0;box-shadow:none}
+.todos .sw:not(.gone)~.sw:not(.gone){margin-top:0}
+.todos .front{min-height:60px;padding:0 20px;background:none;box-shadow:inset 0 -0.5px 0 var(--hair);transition:background 200ms ease}
+.todos .front .tx{flex-direction:row;align-items:center;gap:14px;padding:0}
+.todos .front .tt{flex:1 1 auto;min-width:0;font-size:16px}
+.todos .front .st{flex:0 0 auto;margin:0;padding:3px 9px;border-radius:8px;background:var(--soft);box-shadow:var(--soft-sh)}
+.todos .due{min-width:76px;text-align:right}
+.hm{padding:0 20px}
+/* 640~900 상세: 오른쪽에서 밀려 나오는 판(Ui.open이 덮개·초점·Esc를 맡는다). 판 전체가 한 칸으로 스크롤 */
+.hs{top:0;left:auto;width:min(420px,92vw);max-height:none;border-radius:0;box-shadow:var(--rim),var(--lift);overflow-y:auto;transform:translateX(104%);transition:transform 520ms var(--spring),visibility 0s linear 520ms}
+.hs.on{transform:none;transition:transform 520ms var(--spring),visibility 0s}
+.hs .handle,.hs-foot{display:none}
+.hs .grab{touch-action:auto;cursor:auto}
+.hs-top{padding:28px 28px 0}
+.hs-xr{margin-top:0;min-height:8px}
+.hs-body{flex:none;overflow:visible;padding:24px 28px 40px}
+.hs-list>li{min-height:58px}
+.hs-list .tt{font-size:16px}
+}
+@media (min-width:900px){
+:root{--pane:360px}
+/* 상세 창: 덮개 없이 늘 펼침. 접으면 오른쪽으로 빠지고 본문이 넓어진다 */
+.e-root.pane:not(.pclosed) .scrl{right:var(--pane)}
+.hs{width:var(--pane);background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset .5px 0 0 var(--hair);transform:translateX(100%);transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.hs.on{transition:transform 560ms var(--spring),visibility 0s}
+.pclosed .hs.on{transform:translateX(100%);visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.hs-x{display:none}
+.hs.swap>*{animation:swap 520ms var(--spring)}
+.sk-cards,.cards{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+/* 상세 창에 띄운 카드 테 */
+.cards .card.sel{box-shadow:var(--rim),0 0 0 2px var(--acc),var(--lift-sm)}
+.cards .card.hot.sel{box-shadow:var(--rim),inset 0 0 0 1.5px var(--acc),0 0 0 3px #FFFFFF,0 0 0 5px var(--acc),var(--lift-sm)}
+}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (min-width:1180px){
+:root{--side:248px;--pane:400px}
+.tabbar{align-items:stretch;padding:28px 16px 20px}
+.brand{display:block;margin:0;padding:0 12px 14px;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
+.tab,.tab.on{width:auto;justify-content:flex-start;padding:0 12px}
+.tab .nm,.tab.on .nm{display:block;max-width:none;margin:0;opacity:1;font-size:15px;font-weight:500;letter-spacing:0;transition:none}
+.tab.on .nm{font-weight:650}
+.fab,.fab.hide{left:28px;width:calc(var(--side) - 44px)}
+.fab .fl{display:block}
+.scrl{padding:36px 40px 48px}
+}
+/* 마우스: 카드는 살짝 떠오르고, 할 일 줄에 올리면 수정·지우기가 오른쪽에 나타난다(손가락 밀기와 같은 단추) */
+@media (min-width:640px) and (hover:hover){
+.card:hover:not(:active){transform:translateY(-2px)}
+.tab:not(.on):hover{background:rgba(255,255,255,.5)}
+.hm:hover{background:rgba(255,255,255,.7)}
+.todos .front:hover{background:rgba(255,255,255,.4)}
+.todos .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
+.todos .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
+.todos .act.edit{background:var(--tint)}
+.todos>.sw:hover>.acts{clip-path:none !important}
+}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -433,6 +542,10 @@ html,body{overscroll-behavior:none}
 .splash.out{transform:none;filter:none}
 .home.pre>:not(.sky){transform:none}
 .vbtn .chev{transition-duration:200ms}
+.scrl{transition:none}
+.card:hover:not(:active){transform:none}
+.hs.swap>*{animation-name:fd}
+.pclosed .hs.on{transform:none;opacity:0;transition:opacity 300ms ease,visibility 0s linear 300ms}
 }
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */
@@ -452,10 +565,14 @@ html,body{overscroll-behavior:none}
 .tabbar,.gb,.gb:hover,.bev{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
 .note,.field,.btn2{background:#FFFFFF}
 .card.hot{background:var(--tint-solid)}
+.todos .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
+.hm:hover{background:#FFFFFF}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
 :root{--glass:#FFFFFF;--glass-strong:#FFFFFF;--row:#FFFFFF;--soft:#FFFFFF;--orb-bg:#FFFFFF;--blur:none;--sheet-solid:#FFFFFF;--toast:#14181F;--tint:var(--tint-solid);--grad:#DCE8FF;--field-line:#5C6470;--row-sh:inset 0 0 0 1px rgba(20,24,31,.08)}
 .tabbar,.gb,.gb:hover,.bev{background:#FFFFFF}
 .note,.field,.btn2{background:#FFFFFF}
 .card.hot{background:var(--tint-solid)}
+.todos .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
+.hm:hover{background:#FFFFFF}
 }

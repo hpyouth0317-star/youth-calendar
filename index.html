@@ -33,6 +33,8 @@
             <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
           <div class="vact">
+            <!-- 상세 창 접기·펴기: 640 위에서만 보인다(넓은 화면, ui.js detail) -->
+            <button type="button" id="h-pane" class="press bev pane-b" aria-label="상세 창 숨기기" aria-pressed="true" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/></svg></button>
             <button type="button" id="h-bell" class="press bev" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
             <button type="button" id="h-me-b" class="press bev" aria-label="프로필"><span id="h-me" class="cv s34" aria-hidden="true"></span></button>
           </div>
@@ -42,6 +44,7 @@
         <p class="hleft"><span class="ld">남은 일 <strong id="h-n">0</strong>개</span></p>
       </header>
       <section class="hev" aria-label="예정된 행사">
+        <h2 class="sh wo" aria-hidden="true">예정된 행사</h2>
         <div class="sk sk-cards" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
         <div id="h-ev-none" class="gl panel" hidden><p class="empty">예정된 행사가 없어요</p></div>
         <ul id="h-cards" class="cards" hidden></ul>
@@ -55,6 +58,7 @@
       </section>
       <div class="sk sec" aria-hidden="true"><span class="skel sk-meet"></span></div>
       <section id="h-meet" class="sec" aria-label="다음 회의" hidden>
+        <h2 class="sh wo" aria-hidden="true">다음 회의</h2>
         <button type="button" id="h-meet-b" class="press gl hm"><span><span id="hm-a" class="hm-a"></span><span id="hm-b" class="hm-b"></span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </section>
     </main>
@@ -135,11 +139,13 @@
       </section>
     </div>
 
-    <!-- 함께 쓰는 부품(ui.js): + 단추와 되돌리기 알림 -->
-    <button type="button" id="fab" class="fab" aria-label="새로 추가" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <!-- 함께 쓰는 부품(ui.js): + 단추와 되돌리기 알림. 640 위에서는 + 단추가 왼쪽 메뉴 맨 아래 "새로 추가"가 된다 -->
+    <button type="button" id="fab" class="fab" aria-label="새로 추가" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fl" aria-hidden="true">새로 추가</span></button>
     <div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button" class="tbtn" hidden></button></div>
 
+    <!-- 탭 바. 640 위에서는 왼쪽 메뉴가 된다(1180 위는 글자 메뉴, 맨 위 이름 줄이 보인다) -->
     <nav id="tabbar" class="tabbar" aria-label="주요 메뉴" hidden>
+      <p class="brand" aria-hidden="true">청년부 리더</p>
       <span class="tab-drop" aria-hidden="true"></span>
       <button type="button" class="tab" data-tab="home" aria-label="홈">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span class="nm" aria-hidden="true">홈</span></button>
@@ -180,7 +186,8 @@
     <div class="up-b"><label class="ubtn"><input id="e-file" class="offs" type="file" accept="image/*">사진 고르기</label></div>
     <button type="button" id="e-up-no" class="txtb">취소</button>
   </section>
-  <!-- 홈의 행사 판(screens/home.js): 디데이·이름·날짜·진행 막대는 끄는 곳(.grab), 할 일 목록은 따로 스크롤 -->
+  <!-- 홈의 행사 판(screens/home.js): 디데이·이름·날짜·진행 막대는 끄는 곳(.grab), 할 일 목록은 따로 스크롤.
+       640~900에서는 오른쪽에서 밀려 나오는 판, 900 위에서는 오른쪽 상세 창이 된다(Ui.detail) -->
   <section id="h-sheet" class="sheet hs" role="dialog" aria-modal="true" aria-labelledby="hs-t">
     <div class="grab hs-top">
       <span class="handle" aria-hidden="true"></span>

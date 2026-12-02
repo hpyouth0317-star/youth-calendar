@@ -32,6 +32,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     const want = st && st.screen;
     const name = !Api.device() ? 'enter' : want && want !== 'enter' && el(want) ? want : 'home';
     while (opened.length) close(opened[opened.length - 1]);
+    undetail();
     shut(openRow);
     hideToast();
     for (const s of document.querySelectorAll('[data-screen]')) s.hidden = s.dataset.screen !== name;
@@ -200,6 +201,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     (p.querySelector('[data-first]') || p.querySelector('button, [href], input, textarea') || p).focus({ preventScroll: true });
   }
   function close(p, value) {
+    if (p === pane) return undetail();
     const i = opened.indexOf(p);
     if (i < 0) return;
     opened.splice(i, 1);
@@ -215,6 +217,37 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && opened.length) close(top()); });
   scrim.addEventListener('click', () => close(top()));
   scrim2.addEventListener('click', () => close(top()));
+
+  // ── 넓은 화면(설계서 7절 ⑫) ── 640 위는 왼쪽 메뉴, 900 위는 오른쪽 상세 창. 모양은 style.css ⑥-6이 정한다.
+  // 여기서는 상세를 어디에 띄울지만 고른다. 화면은 상세(.sheet)를 open 대신 detail로 띄우고, 닫을 때는 그대로 close를 부른다.
+  const mqTab = matchMedia('(min-width: 640px)'), mqWide = matchMedia('(min-width: 900px)');
+  let pane = null; // 900 위에서 오른쪽 창에 떠 있는 상세
+  // 640 아래는 아래 판, 640~900은 오른쪽에서 밀려 나오는 판(둘 다 open: 덮개·초점·Esc가 같고 모양만 다르다),
+  // 900 위는 오른쪽 창(덮개 없이 늘 펼침, 뒤 화면을 막지 않는다).
+  function detail(p, onClose) {
+    p._detail = true;
+    if (!mqWide.matches) { p.setAttribute('aria-modal', 'true'); return open(p, onClose); }
+    if (pane && pane !== p) undetail();
+    pane = p;
+    p._onClose = onClose;
+    p.removeAttribute('aria-modal');
+    p.classList.add('on');
+    root.classList.add('pane');
+  }
+  function undetail() {
+    const p = pane;
+    if (!p) return;
+    pane = null;
+    p.classList.remove('on');
+    root.classList.remove('pane');
+    if (p._onClose) p._onClose();
+  }
+  // 오른쪽 창 접기(900 위). paneShut(참·거짓)으로 접고 펴고, paneShut()은 접혀 있는지 돌려준다.
+  function paneShut(v) { return v === undefined ? root.classList.contains('pclosed') : root.classList.toggle('pclosed', v); }
+  // 너비 구간이 바뀌면(돌리기, 창 크기) 띄운 상세를 닫고 그 너비대로 다시 그린다
+  const reflow = () => { for (const p of opened.filter(o => o._detail)) close(p); undetail(); render(); };
+  mqTab.addEventListener('change', reflow);
+  mqWide.addEventListener('change', reflow);
 
   // 확인 창. 고르면 true, 취소·Esc·바깥이면 false.
   function confirm(title, desc, ok) {
@@ -235,7 +268,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     if (openRow && !openRow.contains(e.target)) shut(openRow);
     if (e.button) return;
     const g = e.target.closest('.sheet.on .grab');
-    if (g && !e.target.closest('button, a, input')) {
+    if (g && !mqTab.matches && !e.target.closest('button, a, input')) { // 끌어 닫기는 폰의 아래 판에만
       sd = { p: g.closest('.sheet'), y0: e.clientY, y: 0, h: [stamp(e.clientY)], id: e.pointerId };
       try { g.setPointerCapture(e.pointerId); } catch (er) {}
       for (const x of [sd.p, home, scrim]) x.classList.add('drag');
@@ -347,6 +380,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   return {
     screen, go, render, current: () => cur,
     buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, confirm, seg, face, animals,
+    detail, paneShut, wide: () => mqWide.matches,
   };
 })();
 
