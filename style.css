@@ -450,6 +450,10 @@ html,body{overscroll-behavior:none}
 .toast,.toast.low{left:50%;right:auto;bottom:28px;width:380px;margin-left:-190px}
 /* 본문 */
 .scrl{left:var(--side);padding:32px 28px 44px;-webkit-mask-image:none;mask-image:none;transition:right 560ms var(--spring)}
+/* 스크롤 막대는 숨긴다(2026-12-02 사용자: "아예 안 보여도 괜찮다"). 본문 막대는 제 오른쪽 끝 = 상세 창 왼쪽 가장자리에 서는데,
+   창을 접어 본문이 넓어져도 아이패드는 막대를 옛 자리에 둔 채 남긴다. 스크롤은 그대로 된다 */
+.scrl,.hs{scrollbar-width:none}
+.scrl::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
 .sec{margin:var(--sp-sec) 0 0}
 #h-ev-none{margin:0}
 .wo{display:block}
