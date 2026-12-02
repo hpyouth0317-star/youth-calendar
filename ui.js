@@ -1,12 +1,22 @@
 'use strict';
-// 화면 바꾸기와 탭 바(설계서 7·8·14절). 함께 쓰는 부품(밀기 줄, 아래 판, 알림…)은 P2에서 여기에 더한다.
-// 화면 파일(screens/*.js)은 이 뒤에 읽히고, Ui.screen(이름, { show, render })으로 제 화면을 건다.
+// 화면 바꾸기와 탭 바(설계서 7·8·14절), 여러 화면이 함께 쓰는 부품(P2).
+// 화면 파일(screens/*.js)은 이 뒤에 읽히고, Ui.screen(이름, { show, render, fab })으로 제 화면을 건다.
 
-const Ui = (() => {
+// 손짓 셈(시안 값 그대로). 화면 없이 시험하려고 Ui 밖에 둔다.
+const Hand = {
+  // 끝에서 고무줄처럼 버틴다: x만큼 끌면 이만큼만 따라온다
+  rubber: x => (x * 844 * 0.55) / (844 + 0.55 * x),
+  // 놓은 자리와 속도(px/초)로 멈출 자리를 짐작한다(감속 0.99)
+  lands: (x, v) => x + (v / 1000) * 0.99 / (1 - 0.99),
+  // 최근 몇 점([{ at: 자리, t: 시각 }])으로 잰 속도(px/초)
+  speed: h => { const a = h[0], b = h[h.length - 1]; return b.t - a.t > 0 ? (b.at - a.at) / (b.t - a.t) * 1000 : 0; },
+};
+
+const Ui = typeof document === 'undefined' ? null : (() => {
   const TABS = ['home', 'calendar', 'events', 'meetings'];
   const $ = id => document.getElementById(id);
-  const bar = $('tabbar');
-  const screens = {}; // 이름 → { show(params): 화면에 들어올 때, render(data): 자료가 바뀔 때 }
+  const bar = $('tabbar'), fab = $('fab'), toastEl = $('toast'), home = document.querySelector('.home');
+  const screens = {}; // 이름 → { show(params): 화면에 들어올 때, render(data): 자료가 바뀔 때, fab(): + 단추 }
   let cur = '';       // 지금 보이는 화면 이름
 
   function screen(name, def) { screens[name] = def; }
@@ -17,11 +27,16 @@ const Ui = (() => {
   function show(st) {
     const want = st && st.screen;
     const name = !Api.device() ? 'enter' : want && want !== 'enter' && el(want) ? want : 'home';
+    while (opened.length) close(opened[opened.length - 1]);
+    shut(openRow);
+    hideToast();
     for (const s of document.querySelectorAll('[data-screen]')) s.hidden = s.dataset.screen !== name;
     bar.hidden = !TABS.includes(name);
+    toastEl.classList.toggle('low', bar.hidden);
     cur = name;
     if (!bar.hidden) markTab(name);
     const def = screens[name];
+    fab.hidden = !(def && def.fab);
     if (def && def.show) def.show(want === name && st.params || {});
     render();
   }
@@ -74,6 +89,223 @@ const Ui = (() => {
   addEventListener('pointerup', () => { if (pressed) setTimeout(back, 350); });
   bar.addEventListener('pointercancel', back);
 
+  // ── 짧은 진동 ── 모든 진동은 여기로만 부른다. "소리 켜기"와 상관없이 늘 울린다(설계서 7절).
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
+
+  // ── + 단추 ── 화면 정의에 fab()이 있으면 보인다. 알림이 떠 있거나 밀어서 연 줄이 있으면 숨는다.
+  const fabSync = () => fab.classList.toggle('hide', toastEl.classList.contains('on') || !!openRow);
+  fab.addEventListener('click', () => { const d = screens[cur]; if (d && d.fab) d.fab(); });
+
+  // ── 알림 ── toast(글, 단추 글, 단추를 누르면 할 일, 보이는 시간 ms). ms가 0이면 닫을 때까지 둔다.
+  let toastT = 0, toastAct = null;
+  const toastBtn = toastEl.lastElementChild;
+  function toast(text, btn, act, ms) {
+    toastEl.classList.add('on'); // 보이게 한 뒤에 글을 바꿔야 읽어 주는 기능이 알아챈다
+    toastEl.firstElementChild.textContent = text;
+    toastBtn.hidden = !btn;
+    toastBtn.textContent = btn || '';
+    toastAct = act || null;
+    fabSync();
+    clearTimeout(toastT);
+    if (ms !== 0) toastT = setTimeout(hideToast, ms || 4000);
+  }
+  function hideToast() { clearTimeout(toastT); toastEl.classList.remove('on'); fabSync(); }
+  toastBtn.addEventListener('click', () => { const a = toastAct; hideToast(); if (a) a(); });
+
+  // 저장 실패. 바로 바꾼 것은 api.js가 이미 되돌렸다. 알리고 다시 할 길을 준다.
+  const failed = retry => toast('저장하지 못했어요', retry && '다시 하기', retry, 6000);
+  // 지우기. 화면은 바로 바뀌고, 서버에는 4초 뒤에 간다. 그 안에 "되돌리기"를 누르면 아무것도 가지 않는다.
+  function removed(name, tabs) {
+    buzz();
+    const job = Api.saveLater(tabs);
+    toast('"' + name + '" 지웠어요', '되돌리기', job.undo);
+    job.done.then(r => { if (!r.ok) failed(() => removed(name, tabs)); });
+  }
+
+  // ── 끝냄 동그라미 ── 누르면 바로 켜지고(진동), flip(켜짐)을 부른다. 같은 줄의 제목(.tt)에 줄이 그어진다.
+  function chk(label, on, flip) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chk';
+    b.innerHTML = '<span class="fill"></span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path class="mark" d="M2.5 7.4l3 3 6-6.4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.setAttribute('aria-label', label);
+    tick(b, on);
+    b.addEventListener('click', () => { const v = b.getAttribute('aria-pressed') !== 'true'; buzz(); tick(b, v); flip(v); });
+    return b;
+  }
+  function tick(b, on) {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    const row = b.closest('.front, li');
+    const t = row && row.querySelector('.tt');
+    if (t) t.classList.toggle('on', on);
+  }
+
+  // ── 밀어서 수정·지우기 ── swRow(이름, 수정할 일, 지울 일)는 <li class="sw">를 돌려준다. 앞면은 li.lastChild.
+  // 손가락을 1:1로 따라오고, 끝에서 버티고, 놓는 속도까지 보아 열지 닫을지 정한다. 열린 줄은 하나뿐이다.
+  const OPEN = 152; // 단추 둘(76px씩)
+  let openRow = null, rd = null, eatUntil = 0;
+  function slide(sw, x) {
+    sw._x = x;
+    sw.firstElementChild.style.clipPath = x < 0 ? 'inset(0 0 0 calc(100% - ' + (-x).toFixed(1) + 'px))' : '';
+  }
+  function shut(sw) {
+    if (!sw) return;
+    slide(sw, 0);
+    if (openRow === sw) openRow = null;
+    fabSync();
+  }
+  function swRow(name, edit, del) {
+    const li = document.createElement('li');
+    li.className = 'sw';
+    li.innerHTML = '<div class="acts"><button type="button" class="act edit">수정</button><button type="button" class="act del">지우기</button></div><div class="front"></div>';
+    const [e, d] = li.firstElementChild.children;
+    e.setAttribute('aria-label', name + ' 수정');
+    d.setAttribute('aria-label', name + ' 지우기');
+    // 누른 뒤에는 초점을 풀어 줄이 열린 채 남지 않게 한다
+    e.addEventListener('click', () => { e.blur(); shut(li); edit(); });
+    d.addEventListener('click', () => { d.blur(); shut(li); del(); });
+    return li;
+  }
+
+  // ── 판과 확인 창 ── open(판, 닫힐 때 할 일)·close(판, 값). .sheet는 끌어 닫는 아래 판, .as는 확인 창 같은 아래 판.
+  // 열면 초점이 안으로 가고(data-first가 있으면 그것), 뒤 화면은 inert로 막는다. 닫으면 연 단추로 초점이 돌아온다.
+  const scrim = $('scrim'), scrim2 = $('scrim2');
+  const opened = []; // 열린 판, 맨 위가 마지막
+  // 끌어 내린 거리 y에 따라 뒤 화면을 물린다. null이면 제자리.
+  function pose(y) {
+    const s = home.style;
+    if (y === null) { s.transform = s.filter = s.borderRadius = scrim.style.opacity = scrim.style.pointerEvents = ''; return; }
+    const p = Math.min(Math.max(y, 0) / 700, 1), k = 0.92 + 0.08 * p;
+    s.transform = 'scale(' + k.toFixed(4) + ') translateY(' + (12 * (1 - p)).toFixed(1) + 'px)';
+    s.filter = 'brightness(' + k.toFixed(3) + ')';
+    s.borderRadius = '28px';
+    scrim.style.opacity = (0.28 * (1 - p)).toFixed(3);
+    scrim.style.pointerEvents = 'auto';
+  }
+  function open(p, onClose) {
+    if (opened.includes(p)) return;
+    p._back = document.activeElement;
+    p._onClose = onClose;
+    opened.push(p);
+    p.classList.add('on');
+    if (p.classList.contains('sheet')) pose(0); else scrim2.classList.add('on');
+    home.inert = true;
+    (p.querySelector('[data-first]') || p.querySelector('button, [href], input, textarea') || p).focus({ preventScroll: true });
+  }
+  function close(p, value) {
+    const i = opened.indexOf(p);
+    if (i < 0) return;
+    opened.splice(i, 1);
+    p.classList.remove('on', 'drag');
+    p.style.transform = '';
+    if (p.classList.contains('sheet')) pose(null);
+    if (!opened.some(o => !o.classList.contains('sheet'))) scrim2.classList.remove('on');
+    home.inert = opened.length > 0;
+    if (p._back && p._back.focus) p._back.focus({ preventScroll: true });
+    if (p._onClose) p._onClose(value);
+  }
+  const top = () => opened[opened.length - 1];
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && opened.length) close(top()); });
+  scrim.addEventListener('click', () => close(top()));
+  scrim2.addEventListener('click', () => close(top()));
+
+  // 확인 창. 고르면 true, 취소·Esc·바깥이면 false.
+  function confirm(title, desc, ok) {
+    $('ask-t').textContent = title;
+    $('ask-d').textContent = desc || '';
+    $('ask-ok').textContent = ok || '지우기';
+    return new Promise(res => open($('ask'), v => res(v === true)));
+  }
+  $('ask-ok').addEventListener('click', () => close($('ask'), true));
+  $('ask-no').addEventListener('click', () => close($('ask')));
+
+  // ── 손짓: 줄 밀기와 판 끌기 ──
+  let sd = null; // 끌고 있는 판
+  const stamp = at => ({ at, t: performance.now() });
+  const keep = (h, p) => { h.push(p); if (h.length > 6) h.shift(); };
+  document.addEventListener('pointerdown', e => {
+    const f = e.target.closest('.sw > .front');
+    if (openRow && !openRow.contains(e.target)) shut(openRow);
+    if (e.button) return;
+    const g = e.target.closest('.sheet.on .grab');
+    if (g && !e.target.closest('button, a, input')) {
+      sd = { p: g.closest('.sheet'), y0: e.clientY, y: 0, h: [stamp(e.clientY)], id: e.pointerId };
+      try { g.setPointerCapture(e.pointerId); } catch (er) {}
+      for (const x of [sd.p, home, scrim]) x.classList.add('drag');
+    } else if (f) {
+      rd = { sw: f.parentNode, f, x0: e.clientX, y0: e.clientY, base: f.parentNode._x || 0, on: false, h: [stamp(e.clientX)], id: e.pointerId };
+    }
+  });
+  document.addEventListener('pointermove', e => {
+    if (sd && e.pointerId === sd.id) {
+      let dy = e.clientY - sd.y0;
+      if (dy < 0) dy = -Hand.rubber(-dy);
+      sd.y = dy;
+      keep(sd.h, stamp(e.clientY));
+      sd.p.style.transform = 'translateY(' + dy.toFixed(1) + 'px)';
+      pose(dy);
+      return;
+    }
+    const d = rd;
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { rd = null; return; } // 세로 스크롤이다
+      if (Math.abs(dx) < 8) return;
+      d.on = true;
+      d.f.classList.add('drag');
+      try { d.f.setPointerCapture(d.id); } catch (er) {}
+    }
+    let x = d.base + dx;
+    if (x > 0) x = Hand.rubber(x) * 0.3;
+    if (x < -OPEN) x = -OPEN - Hand.rubber(-OPEN - x) * 0.5;
+    keep(d.h, stamp(e.clientX));
+    slide(d.sw, x);
+  });
+  const up = e => {
+    if (sd && e.pointerId === sd.id) {
+      const s = sd;
+      sd = null;
+      for (const x of [s.p, home, scrim]) x.classList.remove('drag');
+      if (Hand.lands(s.y, Hand.speed(s.h)) > 240) close(s.p);
+      else { s.p.style.transform = ''; pose(0); }
+      return;
+    }
+    const d = rd;
+    rd = null;
+    if (!d) return;
+    if (!d.on) { if (d.sw === openRow) { shut(d.sw); eatUntil = performance.now() + 60; } return; } // 열린 줄을 톡 누르면 닫기만
+    d.f.classList.remove('drag');
+    const isOpen = Hand.lands(d.sw._x, Hand.speed(d.h)) < -OPEN / 2;
+    if (openRow && openRow !== d.sw) shut(openRow);
+    slide(d.sw, isOpen ? -OPEN : 0);
+    openRow = isOpen ? d.sw : null;
+    fabSync();
+    if (isOpen) buzz();
+    eatUntil = performance.now() + 60; // 끈 뒤에 따라오는 click은 먹는다(체크가 눌리지 않게)
+  };
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+  document.addEventListener('click', e => { if (performance.now() < eatUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // ── 접기와 나눔 단추 ── 접기는 <button class="fh" aria-expanded aria-controls="칸 id"> + <div class="fold" id><div>…</div></div>.
+  // 나눔 단추는 <div class="seg"><span class="thumb"></span><button aria-pressed>…</button>×2</div>. 화면은 click을 따로 듣는다.
+  function seg(s, i) {
+    s.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+    s.querySelector('.thumb').classList.toggle('r', i === 1);
+  }
+  document.addEventListener('click', e => {
+    const h = e.target.closest('.fh[aria-controls]');
+    if (h) {
+      const on = h.getAttribute('aria-expanded') !== 'true';
+      h.setAttribute('aria-expanded', on);
+      $(h.getAttribute('aria-controls')).classList.toggle('shut', !on);
+    }
+    const b = e.target.closest('.seg button');
+    if (b) seg(b.parentNode, Array.from(b.parentNode.querySelectorAll('button')).indexOf(b));
+  });
+
   // ── P1 임시 화면 ── 화면 파일이 같은 이름으로 걸면 덮인다(홈은 P5, 처음 들어오기는 P3).
   screen('home', {
     render(d) {
@@ -97,5 +329,11 @@ const Ui = (() => {
     Api.start(); // 받아 둔 자료로 먼저 그리고, 새 자료를 받아 바꾼다
   });
 
-  return { screen, go, render, current: () => cur };
+  return {
+    screen, go, render, current: () => cur,
+    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, confirm, seg,
+  };
 })();
+
+// Node 시험에서만 쓰인다(손짓 셈).
+if (typeof module !== 'undefined') module.exports = { Hand };

@@ -1,7 +1,7 @@
 /* 청년부 달력: 공통 값과 앱 틀 (P1).
    값의 출처는 시안 M-home(5안 우윳빛 유리 + 2026-12-02 리뷰 반영)과 설계서 8절이다.
    시안에 층층이 쌓인 규칙(G → 5안 → M → 리뷰)을 마지막에 이기는 값만 남겨 옮겼다. 값은 바꾸지 않는다.
-   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
+   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
    새 부품의 규칙은 ⑦ 앞에 넣고, ⑦의 세 묶음에는 줄만 더한다. 투명도 줄이기가 파일 맨 뒤여야
    대비 높이기와 함께 켜도 흰 불투명 면이 이긴다. */
 
@@ -116,6 +116,76 @@ a,a:hover{color:var(--ink)}
 .tab.on .nm{max-width:56px;margin-left:8px;opacity:1;transition:max-width 560ms var(--spring),margin-left 560ms var(--spring),opacity 300ms ease 120ms}
 .tab:focus-visible{outline-offset:-6px;border-radius:24px}
 
+/* ⑥-2 함께 쓰는 부품 (P2). 출처는 M-home(체크·밀기·알림·+·판) · M-event(확인 창·접기) · M-events(나눔 단추)의 마지막에 이기는 값 */
+.drag,.drag *{-webkit-user-select:none;user-select:none}
+/* 끝냄 동그라미: 꺼짐은 먹회색 테, 켜짐은 틴트 면이 통통 차오르고 강조색 테·체크. 누르는 곳은 ::after로 44px */
+.chk{width:28px;height:28px;border-radius:14px;border:1.5px solid var(--line-chk);background:rgba(255,255,255,.4);padding:0;flex:0 0 auto;position:relative;cursor:pointer;transition:border-color 200ms ease,transform 420ms var(--spring)}
+.chk:active{transform:scale(0.86);transition:transform 90ms ease-out}
+.chk::after{content:'';position:absolute;inset:-8px;border-radius:50%}
+.chk .fill{position:absolute;inset:-1.5px;border-radius:14px;background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--acc);transform:scale(0);transition:transform 380ms var(--bounce)}
+.chk.on{border-color:var(--acc)}
+.chk.on .fill{transform:scale(1)}
+.chk svg{position:absolute;inset:0;margin:auto}
+.chk .mark{stroke:var(--acc);stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset 260ms ease-out 90ms}
+.chk.on .mark{stroke-dashoffset:0}
+.tt{transition:color 300ms ease,opacity 300ms ease}
+.tt.on{color:var(--ink2);text-decoration:line-through;text-decoration-color:rgba(20,24,31,.4)}
+/* 밀어서 수정·지우기: 앞면은 제자리, 단추가 오른쪽부터 밀린 만큼만 덮는다(clip-path, ui.js가 셈).
+   키보드 초점이 단추에 가면 열리고, 마우스로 누른 뒤 남은 초점으로는 열려 있지 않다 */
+.sw{position:relative;overflow:hidden;max-height:96px;border-radius:18px;box-shadow:0 2px 8px rgba(var(--shade-rgb),.06);transition:max-height 420ms var(--spring),opacity 300ms ease,margin-top 420ms var(--spring)}
+.sw.gone{max-height:0;opacity:0;box-shadow:none}
+.sw:not(.gone)~.sw:not(.gone){margin-top:8px}
+.acts{position:absolute;z-index:2;top:0;right:0;bottom:0;display:flex;clip-path:inset(0 0 0 100%);transition:clip-path 480ms var(--spring)}
+.sw:has(.front.drag) .acts{transition:none}
+.acts:focus-within{clip-path:none !important}
+.sw .acts:focus-within:not(:has(:focus-visible)){clip-path:inset(0 0 0 100%) !important}
+.act{width:76px;display:flex;align-items:center;justify-content:center;border:0;font:600 15px 'Pretendard',system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.act.edit{background:var(--tint-solid);color:var(--acc)}
+.act.del{background:var(--del);color:#FFFFFF}
+.front{position:relative;display:flex;align-items:center;gap:14px;padding:0 16px;min-height:64px;background:var(--row);box-shadow:var(--row-sh);touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* 되돌리기 알림. 탭 바가 없는 화면에서는 아래로(.low) */
+.toast{position:absolute;left:24px;right:24px;bottom:108px;min-height:52px;border-radius:22px;background:var(--toast);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(20,24,31,.22);color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 18px;font-size:15px;transform:translateY(24px);opacity:0;pointer-events:none;visibility:hidden;transition:transform 480ms var(--spring),opacity 260ms ease,visibility 0s linear 480ms}
+.toast.on{transform:none;opacity:1;pointer-events:auto;visibility:visible;transition:transform 480ms var(--spring),opacity 260ms ease,visibility 0s}
+.toast.low{bottom:40px}
+.toast>span{padding:8px 0;line-height:1.4}
+.tbtn{flex:0 0 auto;display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;background:none;color:#FFFFFF;font:650 15px 'Pretendard',system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+/* + 단추: 강조색 채움. 알림이 떠 있거나 밀어서 연 줄이 있으면 숨는다 */
+.fab{position:absolute;right:24px;bottom:108px;width:56px;height:56px;border:0;border-radius:28px;padding:0;background:var(--acc);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(var(--acc-rgb),.24);transition:transform 420ms var(--spring),opacity 260ms ease}
+.fab:active{transform:scale(.92);background:var(--acc-d);transition:transform 90ms ease-out}
+.fab.hide{opacity:0;transform:scale(.8);pointer-events:none;visibility:hidden;transition:transform 420ms var(--spring),opacity 260ms ease,visibility 0s linear 260ms}
+/* 나눔 단추(두 칸). 고른 칸 위로 흰 손잡이가 미끄러진다 */
+.seg{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;border-radius:14px;background:rgba(var(--shade-rgb),.05);box-shadow:inset 0 1px 3px rgba(var(--shade-rgb),.08),inset 0 -1px 0 rgba(255,255,255,.8)}
+.seg .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:rgba(255,255,255,.92);box-shadow:var(--rim),0 2px 8px rgba(var(--shade-rgb),.10);transition:transform 480ms var(--spring)}
+.seg .thumb.r{transform:translateX(100%)}
+.seg button{position:relative;min-height:44px;border:0;background:none;font:500 15px 'Pretendard',system-ui,sans-serif;color:var(--ink2);cursor:pointer;transition:color 200ms ease}
+.seg button[aria-pressed="true"]{color:var(--ink);font-weight:650}
+/* 접기: 머리 단추(.fh, aria-expanded) + 칸(.fold). 칸 그림자가 잘리지 않게 안쪽 여백을 두고 바깥 여백을 당긴다 */
+.fh{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;cursor:pointer;font:600 13px 'Pretendard',system-ui,sans-serif;color:var(--ink2);letter-spacing:0.02em;text-align:left}
+.fh .chev{margin-left:auto;transition:transform 420ms var(--spring)}
+.fh[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.fold{display:grid;grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows 480ms var(--spring),opacity 280ms ease,visibility 0s linear 0s}
+.fold>div{overflow:hidden;min-height:0;padding:4px 24px 44px;margin:-4px -24px -44px}
+.fold.shut{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 480ms var(--spring),opacity 220ms ease,visibility 0s linear 480ms}
+/* 끌어 닫는 아래 판(.sheet): 뜨면 뒤 화면(.home)이 살짝 작아지고 어두워진다. 끄는 곳은 .grab */
+.home{transition:transform 560ms var(--spring),border-radius 560ms var(--spring),filter 560ms var(--spring)}
+.scrim{position:absolute;inset:0;background:rgb(var(--scrim-rgb));opacity:0;pointer-events:none;transition:opacity 560ms var(--spring)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 58px);display:flex;flex-direction:column;overflow:hidden;background:var(--sheet-solid);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:32px 32px 0 0;box-shadow:var(--rim),0 -12px 40px rgba(var(--shade-rgb),.16);transform:translateY(105%);visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.sheet.on{transform:none;visibility:visible;transition:transform 560ms var(--spring),visibility 0s}
+.home.drag,.scrim.drag,.sheet.drag{transition:none}
+.grab{flex:0 0 auto;touch-action:none;cursor:grab}
+.handle{display:block;width:38px;height:5px;margin:0 auto;border-radius:3px;background:rgba(20,24,31,.18)}
+/* 확인 창 등 아래 판(.as)과 그 덮개(.scrim2) */
+.scrim2{position:absolute;inset:0;background:var(--scrim);opacity:0;visibility:hidden;transition:opacity 320ms ease,visibility 0s 320ms}
+.scrim2.on{opacity:1;visibility:visible;transition:opacity 320ms ease}
+.as{position:absolute;left:0;right:0;bottom:0;padding:8px 24px var(--pad-b);background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:32px 32px 0 0;box-shadow:var(--sheet-sh);transform:translateY(105%);visibility:hidden;transition:transform 560ms var(--spring),visibility 0s 560ms}
+.as.on{transform:none;visibility:visible;transition:transform 560ms var(--spring),visibility 0s}
+.as:focus{outline:none}
+.as-h{margin:24px 0 0;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.as-p{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--ink2)}
+.as-btns{margin-top:24px;display:flex;flex-direction:column;gap:12px}
+.bigb{min-height:52px;border:0;border-radius:26px;font:600 16px 'Pretendard',system-ui,sans-serif;cursor:pointer}
+.bigb.danger{background:linear-gradient(rgba(194,48,74,.10),rgba(194,48,74,.10)),rgba(255,255,255,.5);box-shadow:var(--rim),0 4px 12px rgba(160,40,55,.08);color:var(--late);font-weight:650}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -124,6 +194,18 @@ a,a:hover{color:var(--ink)}
 .tab::before{content:'';position:absolute;top:8px;bottom:8px;left:0;right:0;border-radius:24px;background:var(--drop);box-shadow:var(--drop-sh);opacity:0;transition:opacity 300ms ease;z-index:-1}
 .tab.on::before{opacity:1}
 .tab .nm,.tab.on .nm{transition:opacity 300ms ease}
+.home{transform:none !important;filter:none !important;border-radius:0 !important}
+.press:active,.chk:active,.toast,.fab.hide{transform:none}
+.chk .fill{transform:none;opacity:0;transition:opacity 300ms ease}
+.chk.on .fill{opacity:1}
+.seg .thumb{display:none}
+.seg button{border-radius:11px;transition:background 220ms ease,color 200ms ease}
+.seg button[aria-pressed="true"]{background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.fh .chev{transition:opacity 200ms ease}
+.fold,.fold.shut{transition:opacity 280ms ease,visibility 0s linear 280ms}
+.fold:not(.shut){transition:opacity 280ms ease}
+.as,.sheet{transform:none;opacity:0;transition:opacity 300ms ease,visibility 0s 300ms}
+.as.on,.sheet.on{opacity:1;transition:opacity 300ms ease,visibility 0s}
 }
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */

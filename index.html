@@ -44,6 +44,10 @@
       <p id="enter-note" class="note" role="status" hidden></p>
     </section>
 
+    <!-- 함께 쓰는 부품(ui.js): + 단추와 되돌리기 알림 -->
+    <button type="button" id="fab" class="fab" aria-label="새로 추가" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button" class="tbtn" hidden></button></div>
+
     <nav id="tabbar" class="tabbar" aria-label="주요 메뉴" hidden>
       <span class="tab-drop" aria-hidden="true"></span>
       <button type="button" class="tab" data-tab="home" aria-label="홈">
@@ -56,6 +60,19 @@
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="w" d="M4 6.5h16M4 12h16M4 17.5h10"/></svg><span class="nm" aria-hidden="true">회의</span></button>
     </nav>
   </div>
+
+  <!-- 판의 덮개와 확인 창(ui.js). 화면이 만드는 아래 판(.sheet · .as)은 이 뒤에 붙인다. -->
+  <div id="scrim" class="scrim" aria-hidden="true"></div>
+  <div id="scrim2" class="scrim2" aria-hidden="true"></div>
+  <section id="ask" class="as" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" aria-describedby="ask-d" tabindex="-1">
+    <span class="handle" aria-hidden="true"></span>
+    <h2 id="ask-t" class="as-h"></h2>
+    <p id="ask-d" class="as-p"></p>
+    <div class="as-btns">
+      <button type="button" id="ask-ok" class="bigb danger press"></button>
+      <button type="button" id="ask-no" class="bigb gb press" data-first>취소</button>
+    </div>
+  </section>
 </div>
 
 <!-- 모듈을 쓰지 않는다. 차례대로 읽는다: 날짜 셈 → 서버 → 화면 틀 → (화면 파일들은 ui.js 뒤에) -->
