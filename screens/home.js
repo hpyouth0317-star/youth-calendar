@@ -71,7 +71,7 @@
   }
   function fillCard(li, x) {
     const b = li.firstChild, r = x.row, soon = x.days > 0;
-    const meta = x.left ? '할 일 ' + x.left + '개 남음' : '할 일 끝';
+    const meta = x.left ? '할 일 ' + x.left + '개 남음' : '할 일 모두 완료';
     b.classList.toggle('hot', x.hot);
     put(b.querySelector('.num'), soon ? String(x.days) : '오늘');
     b.querySelector('.u').hidden = !soon;

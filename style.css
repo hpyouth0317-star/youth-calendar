@@ -41,8 +41,8 @@
 --toast:rgba(20,24,31,.86);--scrim:rgba(var(--scrim-rgb),.28);--catch:rgba(var(--shade-rgb),.10);
 /* 쓰지 않는 반사 층(값은 none). 시안 규칙을 옮길 때 var()가 깨지지 않게만 둔다 */
 --hl:none;--edge:none;--orb:none;--iris:none;
-/* 간격(사용자 가이드): 좌우 24 · 제목과 내용 16 · 섹션 32 · 카드와 단추 사이 12 · 스크롤 칸 아래 180 */
---sp-x:24px;--sp-h:16px;--sp-sec:32px;--sp:12px;--sp-end:180px;
+/* 간격(사용자 가이드): 좌우 24 · 제목과 내용 16 · 섹션 32 · 카드와 단추 사이 12 · 스크롤 칸 아래 172 */
+--sp-x:24px;--sp-h:16px;--sp-sec:32px;--sp:12px;--sp-end:172px;
 /* 시안의 맨 위 54px에는 휴대폰 상태 표시줄 자리가 들어 있다. 브라우저 안에서는 그 자리가 없어 16px만 둔다 */
 --pad-t:16px;
 --home-bar:34px;--pad-b:calc(var(--home-bar) + 16px);
@@ -111,21 +111,24 @@ a,a:hover{color:var(--ink)}
 .gb,.gb:hover,.bev{position:relative;background:rgba(255,255,255,.6);color:var(--ink);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--btn-sh)}
 .gb:active,.bev:active{background:rgba(255,255,255,.85)}
 
-/* ⑥ 탭 바: 떠 있는 흰 유리 알약. 고른 탭만 틴트 알약 안에 강조색 아이콘과 이름.
-   알약(.tab-drop)의 자리는 --i(고른 탭의 차례, 0~3) 하나로 셈한다. 고른 탭 너비 128px, 안쪽 여백 6px.
-   가는 쪽 가장자리가 먼저(420ms) 가고 뒤쪽이 따라온다(640ms). 왼쪽으로 갈 때는 .l로 뒤집는다 */
-.tabbar{position:absolute;left:12px;right:12px;bottom:28px;height:64px;border-radius:32px;display:flex;padding:0 6px;box-sizing:border-box;background:rgba(255,255,255,.58);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift)}
-.tab-drop{position:absolute;top:8px;bottom:8px;left:calc(6px + var(--i,0) * (100% - 140px) / 3);right:calc(6px + (3 - var(--i,0)) * (100% - 140px) / 3);border-radius:24px;background:var(--tint);box-shadow:inset 1px 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(var(--acc-rgb),.12),0 4px 12px rgba(var(--shade-rgb),.08);transition:right 420ms var(--spring),left 640ms var(--spring)}
+/* ⑥ 탭 바: 가운데에 떠 있는 내용만큼의 흰 유리 알약. 고른 탭만 틴트 알약 안에 강조색 아이콘과 이름.
+   치수(폰): 안쪽 여백 6 · 고르지 않은 탭 52 · 고른 탭 90 → 바 너비 6+90+52×3+6 = 258, 높이 56(알약 44 + 위아래 6).
+   고른 탭 90 = 아이콘 24 + 간격 8 + 이름(두 글자 26) + 좌우 16씩. 고르지 않은 탭 52 = 아이콘 24 + 좌우 14씩.
+   누르는 곳은 탭 칸 전체(52×56 이상)라 44px 밑으로 내려가지 않는다. 화면 가운데 맞춤은 left·right 0 + margin auto.
+   알약(.tab-drop)의 자리는 --i(고른 탭의 차례, 0~3) 하나로 셈한다. 가는 쪽 가장자리가 먼저(420ms) 가고 뒤쪽이 따라온다(640ms).
+   왼쪽으로 갈 때는 .l로 뒤집는다 */
+.tabbar{--t-p:6px;--t-off:52px;--t-on:90px;position:absolute;left:0;right:0;margin:0 auto;bottom:28px;width:calc(2 * var(--t-p) + var(--t-on) + 3 * var(--t-off));height:56px;border-radius:28px;display:flex;padding:0 var(--t-p);box-sizing:border-box;background:rgba(255,255,255,.58);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift)}
+.tab-drop{position:absolute;top:6px;bottom:6px;left:calc(var(--t-p) + var(--i,0) * var(--t-off));right:calc(var(--t-p) + (3 - var(--i,0)) * var(--t-off));border-radius:22px;background:var(--tint);box-shadow:inset 1px 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(var(--acc-rgb),.12),0 4px 12px rgba(var(--shade-rgb),.08);transition:right 420ms var(--spring),left 640ms var(--spring)}
 .tabbar.l .tab-drop{transition:left 420ms var(--spring),right 640ms var(--spring)}
-.tab{position:relative;z-index:1;flex:0 0 auto;width:calc((100% - 128px) / 3);height:100%;display:flex;align-items:center;justify-content:center;border:0;padding:0;background:none;font:inherit;color:var(--ink2);cursor:pointer;transition:width 560ms var(--spring),color 300ms ease}
-.tab.on{width:128px;color:var(--acc-ink)}
+.tab{position:relative;z-index:1;flex:0 0 auto;width:var(--t-off);height:100%;display:flex;align-items:center;justify-content:center;border:0;padding:0;background:none;font:inherit;color:var(--ink2);cursor:pointer;transition:width 560ms var(--spring),color 300ms ease}
+.tab.on{width:var(--t-on);color:var(--acc-ink)}
 .tab svg{stroke-width:1.5}
 .tab.on svg{stroke-width:1.9}
 .tab .w{transition:stroke-width 260ms ease}
 .tab.on .w{stroke-width:1.9}
 .tab .nm{display:block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:15px;font-weight:650;letter-spacing:-0.01em;transition:max-width 560ms var(--spring),margin-left 560ms var(--spring),opacity 200ms ease}
 .tab.on .nm{max-width:56px;margin-left:8px;opacity:1;transition:max-width 560ms var(--spring),margin-left 560ms var(--spring),opacity 300ms ease 120ms}
-.tab:focus-visible{outline-offset:-6px;border-radius:24px}
+.tab:focus-visible{outline-offset:-6px;border-radius:22px}
 
 /* ⑥-2 함께 쓰는 부품 (P2). 출처는 M-home(체크·밀기·알림·+·판) · M-event(확인 창·접기) · M-events(나눔 단추)의 마지막에 이기는 값 */
 .drag,.drag *{-webkit-user-select:none;user-select:none}
@@ -155,13 +158,13 @@ a,a:hover{color:var(--ink)}
 .act.del{background:var(--del);color:#FFFFFF}
 .front{position:relative;display:flex;align-items:center;gap:14px;padding:0 16px;min-height:64px;background:var(--row);box-shadow:var(--row-sh);touch-action:pan-y;-webkit-user-select:none;user-select:none}
 /* 되돌리기 알림. 탭 바가 없는 화면에서는 아래로(.low) */
-.toast{position:absolute;left:24px;right:24px;bottom:108px;min-height:52px;border-radius:22px;background:var(--toast);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(20,24,31,.22);color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 18px;font-size:15px;transform:translateY(24px);opacity:0;pointer-events:none;visibility:hidden;transition:transform 480ms var(--spring),opacity 260ms ease,visibility 0s linear 480ms}
+.toast{position:absolute;left:24px;right:24px;bottom:100px;min-height:52px;border-radius:22px;background:var(--toast);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(20,24,31,.22);color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 18px;font-size:15px;transform:translateY(24px);opacity:0;pointer-events:none;visibility:hidden;transition:transform 480ms var(--spring),opacity 260ms ease,visibility 0s linear 480ms}
 .toast.on{transform:none;opacity:1;pointer-events:auto;visibility:visible;transition:transform 480ms var(--spring),opacity 260ms ease,visibility 0s}
 .toast.low{bottom:40px}
 .toast>span{padding:8px 0;line-height:1.4}
 .tbtn{flex:0 0 auto;display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;background:none;color:#FFFFFF;font:650 15px 'Pretendard',system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
 /* + 단추: 강조색 채움. 알림이 떠 있거나 밀어서 연 줄이 있으면 숨는다 */
-.fab{position:absolute;right:24px;bottom:108px;width:56px;height:56px;border:0;border-radius:28px;padding:0;background:var(--acc);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(var(--acc-rgb),.24);transition:transform 420ms var(--spring),opacity 260ms ease}
+.fab{position:absolute;right:24px;bottom:100px;width:56px;height:56px;border:0;border-radius:28px;padding:0;background:var(--acc);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(var(--acc-rgb),.24);transition:transform 420ms var(--spring),opacity 260ms ease}
 .fab:active{transform:scale(.92);background:var(--acc-d);transition:transform 90ms ease-out}
 .fab.hide{opacity:0;transform:scale(.8);pointer-events:none;visibility:hidden;transition:transform 420ms var(--spring),opacity 260ms ease,visibility 0s linear 260ms}
 /* 나눔 단추(두 칸). 고른 칸 위로 흰 손잡이가 미끄러진다 */
@@ -461,8 +464,10 @@ html,body{overscroll-behavior:none}
 .todos .front .st{flex:0 0 auto;margin:0;padding:3px 9px;border-radius:8px;background:var(--soft);box-shadow:var(--soft-sh)}
 .todos .due{min-width:76px;text-align:right}
 .hm{padding:0 20px}
-/* 640~900 상세: 오른쪽에서 밀려 나오는 판(Ui.open이 덮개·초점·Esc를 맡는다). 판 전체가 한 칸으로 스크롤 */
-.hs{top:0;left:auto;width:min(420px,92vw);max-height:none;border-radius:0;box-shadow:var(--rim),var(--lift);overflow-y:auto;transform:translateX(104%);transition:transform 520ms var(--spring),visibility 0s linear 520ms}
+/* 640~900 상세: 오른쪽에서 밀려 나오는 판(Ui.open이 덮개·초점·Esc를 맡는다). 판 전체가 한 칸으로 스크롤.
+   왼쪽 메뉴(.tabbar)와 같은 유리: 가장자리에서 12 떨어져 위·오른쪽·아래가 대칭, 같은 면(--glass)·흐림(--blur)·테·그림자·모서리 28.
+   빠질 때는 여백 12 + 그림자 번짐만큼 더 나가 가장자리에 그림자 꼬리가 남지 않게 한다 */
+.hs{top:12px;right:12px;bottom:12px;left:auto;width:min(420px,92vw);max-height:none;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift-sm);overflow-y:auto;transform:translateX(calc(100% + 48px));transition:transform 520ms var(--spring),visibility 0s linear 520ms}
 .hs.on{transform:none;transition:transform 520ms var(--spring),visibility 0s}
 .hs .handle,.hs-foot{display:none}
 .hs .grab{touch-action:auto;cursor:auto}
@@ -473,12 +478,12 @@ html,body{overscroll-behavior:none}
 .hs-list .tt{font-size:16px}
 }
 @media (min-width:900px){
-:root{--pane:360px}
-/* 상세 창: 덮개 없이 늘 펼침. 접으면 오른쪽으로 빠지고 본문이 넓어진다 */
+:root{--pane:372px}
+/* 상세 창: 덮개 없이 늘 펼침. 접으면 오른쪽으로 빠지고 본문이 넓어진다. --pane은 --side처럼 가장자리 여백 12를 포함한 자리 너비 */
 .e-root.pane:not(.pclosed) .scrl{right:var(--pane)}
-.hs{width:var(--pane);background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset .5px 0 0 var(--hair);transform:translateX(100%);transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.hs{width:calc(var(--pane) - 12px);transform:translateX(calc(100% + 48px));transition:transform 560ms var(--spring),visibility 0s linear 560ms}
 .hs.on{transition:transform 560ms var(--spring),visibility 0s}
-.pclosed .hs.on{transform:translateX(100%);visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.pclosed .hs.on{transform:translateX(calc(100% + 48px));visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
 .hs-x{display:none}
 .hs.swap>*{animation:swap 520ms var(--spring)}
 .sk-cards,.cards{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
@@ -488,7 +493,7 @@ html,body{overscroll-behavior:none}
 }
 @keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (min-width:1180px){
-:root{--side:248px;--pane:400px}
+:root{--side:248px;--pane:412px}
 .tabbar{align-items:stretch;padding:28px 16px 20px}
 .brand{display:block;margin:0;padding:0 12px 14px;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
 .tab,.tab.on{width:auto;justify-content:flex-start;padding:0 12px}
@@ -515,7 +520,7 @@ html,body{overscroll-behavior:none}
 .sky .b{animation:none}
 .tab-drop{display:none}
 .tab{transition:color 300ms ease}
-.tab::before{content:'';position:absolute;top:8px;bottom:8px;left:0;right:0;border-radius:24px;background:var(--drop);box-shadow:var(--drop-sh);opacity:0;transition:opacity 300ms ease;z-index:-1}
+.tab::before{content:'';position:absolute;top:6px;bottom:6px;left:0;right:0;border-radius:22px;background:var(--drop);box-shadow:var(--drop-sh);opacity:0;transition:opacity 300ms ease;z-index:-1}
 .tab.on::before{opacity:1}
 .tab .nm,.tab.on .nm{transition:opacity 300ms ease}
 .home{transform:none !important;border-radius:0 !important}
