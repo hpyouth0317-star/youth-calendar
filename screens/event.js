@@ -173,5 +173,6 @@ const EventPage = (() => {
 
   Ui.watch(d => { if (evId && page.classList.contains('on')) fill(d); });
 
-  return { open, current: () => evId };
+  // 할 일 줄은 회의 상세(screens/meeting.js)도 같은 꼴로 쓴다
+  return { open, current: () => evId, todoRow: { make: makeRow, fill: fillRow } };
 })();

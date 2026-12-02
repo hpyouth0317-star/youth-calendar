@@ -26,7 +26,7 @@
   function makeRow(x) {
     const id = x.row.id, li = Ui.swRow('', () => Edit.open({ id }), () => del(id));
     li.lastChild.innerHTML = '<button type="button" class="mrow"><span class="mtx"><span class="mtt"></span><span class="mst"></span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
-    li.lastChild.firstChild.addEventListener('click', () => Edit.open({ id })); // P14: 회의 상세(MeetingPage.open)로
+    li.lastChild.firstChild.addEventListener('click', () => MeetingPage.open(id));
     return li;
   }
   const fillRow = full => (li, x) => {
@@ -44,7 +44,7 @@
     const f = li.lastChild;
     f.classList.add('cfront', 'card', 'hot');
     f.innerHTML = '<button type="button" class="ci mci"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="nm"></span><span class="sub dt"></span><span class="meta"></span></button>';
-    f.firstChild.addEventListener('click', () => Edit.open({ id })); // P14: 회의 상세(MeetingPage.open)로
+    f.firstChild.addEventListener('click', () => MeetingPage.open(id));
     return li;
   }
   function fillCard(li, x) {

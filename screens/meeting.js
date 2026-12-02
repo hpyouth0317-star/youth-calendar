@@ -1,0 +1,214 @@
+'use strict';
+// 회의 상세(설계서 7절 ⑧, 시안 M-meeting · 구성 P-meeting). 다른 화면은 MeetingPage.open(id, 사안id)만 부른다.
+// 판(#mtp)은 행사 상세(#evp)와 같은 틀(.sheet.hs.evp)을 입는다: 폰은 오른쪽에서 밀려 들어오는 한 장(뒤로 가기로 닫힘, Ui.stack),
+// 640~900은 오른쪽에서 밀려 나오는 판, 900 위는 오른쪽 상세 창(Ui.detail).
+// 위 막대 "‹ 회의" · 작은 제목 · "수정". 이름, 날짜·시간·남은 날("12월 6일 (일) 오후 1:30 · 5일 남음", 비면 "날짜 미정" · "시간 미정").
+// 사안(접기): 결론이 있으면 한 줄(누르면 펼침), 없으면 "결론 적기" → 그 자리 글 칸(Enter·바깥 누르면 저장 = 항목의 메모, Esc는 취소).
+//   줄을 밀면 [할 일로 만들기 | 지우기]. 만들면 이 회의의 할 일(맡은이·기한 빈칸)이 할 일 목록 맨 위에 톡 나타나고 "할 일로 만들었어요 · 되돌리기"(4초 뒤 저장).
+//   사안은 그대로 남고, 같은 내용의 할 일이 이 회의에 있으면 "할 일로 만듦" 표시.
+// 할 일(접기): 완료 수 / 모두 · 진행 막대 · 행사 상세와 같은 줄(EventPage.todoRow). 회의록 줄(logic.js minuteLink): 회의록 보기 · 회의록 쓰기(P17) · 지난 회의록.
+// "회의 지우기" → 확인 판 → 회의 탭으로 돌아가 되돌리기 알림.
+
+const MeetingPage = (() => {
+  const $ = id => document.getElementById(id);
+  const page = $('mtp'), body = $('mtp-b'), nav = $('mtp-nav'), iss = $('mtp-il'), list = $('mtp-tl'), toastEl = $('toast'), bar = $('tabbar');
+  let mtId = '', today = todayYmd(), editing = '', peek = '', link = null;
+  const top = new Set();   // 이 판에서 할 일로 만든 것: 목록 맨 위에 둔다
+  const born = new Set();  // 막 만든 할 일: 줄을 만들 때 한 번 톡 들어온다
+
+  const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+  const findMt = () => alive(Api.data.tabs).일정.find(r => r.id === mtId && r.종류 === '회의');
+
+  // ── 사안 줄 ──
+  function makeIssue(x) {
+    const id = x.row.id;
+    const li = Ui.swRow('', () => make(id), () => {
+      const r = Api.data.tabs.항목.find(t => t.id === id);
+      if (r) Ui.removed(r.내용, { 항목: [{ id, 지움: '1' }] });
+    });
+    li.classList.add('isw');
+    li._open = 180; // 할 일로 만들기(104) + 지우기(76)
+    const mk = li.querySelector('.edit');
+    mk.className = 'act mk';
+    mk.textContent = '할 일로 만들기';
+    li.lastChild.innerHTML = '<span class="itx"><span class="tt h2l"></span><span class="made" hidden><svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.4l3 3 6-6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>할 일로 만듦</span>'
+      + '<button type="button" class="mline" aria-expanded="false"><span class="mt"><span class="sr">결론: </span><span class="mv"></span></span></button>'
+      + '<button type="button" class="memo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>결론 적기</button>'
+      + '<label class="sr"></label><input class="memo-in" type="text" maxlength="500" placeholder="예: 금토일로 정함" hidden></span>';
+    const inp = li.querySelector('.memo-in'), lab = li.querySelector('label');
+    inp.id = lab.htmlFor = 'mtp-m-' + id;
+    li.querySelector('.mline').addEventListener('click', () => { peek = peek === id ? '' : id; fill(Api.data); });
+    li.querySelector('.memo').addEventListener('click', () => { editing = id; fill(Api.data); inp.value = ''; inp.focus(); });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); commit(id, inp.value); }
+      if (e.key === 'Escape') { e.stopPropagation(); commit(id, ''); li.querySelector('.memo').focus(); }
+    });
+    inp.addEventListener('blur', () => { if (editing === id) commit(id, inp.value); });
+    return li;
+  }
+  function fillIssue(li, x) {
+    const r = x.row, ed = editing === r.id, memo = (r.메모 || '').trim();
+    put(li.querySelector('.tt'), r.내용);
+    li.querySelector('.made').hidden = !x.made;
+    const ml = li.querySelector('.mline');
+    ml.hidden = !memo || ed;
+    put(li.querySelector('.mv'), memo);
+    ml.classList.toggle('on', peek === r.id);
+    ml.setAttribute('aria-expanded', peek === r.id);
+    li.querySelector('.memo').hidden = !!memo || ed;
+    li.querySelector('.memo').setAttribute('aria-label', r.내용 + ' 결론 적기');
+    li.querySelector('label').textContent = r.내용 + ' 결론 적기';
+    li.querySelector('.memo-in').hidden = !ed;
+    li.querySelector('.mk').setAttribute('aria-label', r.내용 + ' 할 일로 만들기');
+    li.querySelector('.del').setAttribute('aria-label', r.내용 + ' 지우기');
+  }
+  // 결론 저장: 빈 글이면 적지 않고 닫는다. 결론은 항목의 메모(500자)
+  function commit(id, v) {
+    if (editing !== id) return;
+    editing = '';
+    const t = v.trim();
+    if (!t) return fill(Api.data);
+    const send = () => Api.save({ 항목: [{ id, 메모: t }] }).then(r => { if (!r.ok) Ui.failed(send); });
+    send();
+  }
+  // 할 일로 만들기: 같은 회의의 할 일, 내용은 사안 제목, 맡은이·기한 빈칸. 4초 안에 되돌리면 아무것도 가지 않는다
+  function make(id) {
+    const r = Api.data.tabs.항목.find(t => t.id === id);
+    if (!r) return;
+    const tid = newId();
+    top.add(tid);
+    born.add(tid);
+    openFold('mtp-tf');
+    Ui.removed('', { 항목: [{ id: tid, 종류: '할일', 내용: r.내용, 일정id: mtId, 부모id: '', 기한: '', 맡은이: '', 끝냄: '' }] }, '할 일로 만들었어요');
+  }
+  function openFold(fid) {
+    const h = page.querySelector('[aria-controls="' + fid + '"]');
+    h.setAttribute('aria-expanded', 'true');
+    $(fid).classList.remove('shut');
+  }
+
+  // ── 할 일 줄: 행사 상세와 같은 줄. 막 만든 줄은 톡 들어온다 ──
+  function makeTodo(x) {
+    const li = EventPage.todoRow.make(x);
+    if (born.delete(x.row.id)) li.classList.add('fresh');
+    return li;
+  }
+
+  function fill(d) {
+    today = todayYmd();
+    const a = alive(d.tabs), m = a.일정.find(r => r.id === mtId && r.종류 === '회의');
+    if (!m) { Ui.close(page); return; } // 다른 분이 지웠다
+    put($('mtp-t'), m.이름);
+    put($('mtp-nt'), m.이름);
+    $('mtp-ed').setAttribute('aria-label', m.이름 + ' 수정');
+    const n = m.날짜 ? diffDays(today, m.날짜) : null;
+    put($('mtp-w'), (m.날짜 ? fmtRangeY(m.날짜, '', today) : '날짜 미정') + ' ' + fmtTime(m.시간));
+    put($('mtp-dd'), n === null ? '' : n > 0 ? n + '일 남음' : n === 0 ? '오늘' : -n + '일 지남');
+    $('mtp-dw').hidden = n === null;
+    // 사안
+    const todos = a.항목.filter(r => isTodo(r) && r.일정id === m.id);
+    const made = new Set(todos.map(t => textKey(t.내용)));
+    const issues = a.항목.filter(r => r.종류 === '사안' && r.일정id === m.id);
+    Ui.sync(iss, issues.map(row => ({ row, made: made.has(textKey(row.내용)) })), makeIssue, fillIssue, Ui.fold);
+    $('mtp-inone').hidden = iss.children.length > 0;
+    // 할 일: 이 판에서 만든 것이 맨 위, 그다음 기한 순
+    const sorted = todos.slice().sort((p, q) => (top.has(q.id) - top.has(p.id)) || byDue(p, q));
+    const done = todos.filter(r => r.끝냄).length, b = $('mtp-bar');
+    put($('mtp-dc'), String(done));
+    put($('mtp-tot'), String(todos.length));
+    $('mtp-cnt').hidden = b.hidden = !todos.length;
+    b.setAttribute('aria-valuemax', todos.length);
+    b.setAttribute('aria-valuenow', done);
+    b.setAttribute('aria-valuetext', '할 일 ' + todos.length + '개 중 ' + done + '개 완료');
+    b.firstChild.style.width = (todos.length ? Math.round(done / todos.length * 100) : 0) + '%';
+    Ui.sync(list, sorted.map(row => ({ row })), makeTodo, EventPage.todoRow.fill, Ui.fold);
+    $('mtp-tnone').hidden = list.children.length > 0;
+    // 회의록 줄
+    link = minuteLink(d.tabs, m.id, today);
+    const lb = $('mtp-mn');
+    lb.hidden = !link;
+    if (link) {
+      const label = { view: '회의록 보기', write: '회의록 쓰기', last: '지난 회의록' }[link.kind];
+      const sub = link.kind === 'view' ? (m.날짜 ? fmtDay(m.날짜) : '') : link.kind === 'last' ? (link.mt.날짜 ? fmtMD(link.mt.날짜) : '') : '';
+      put($('mtp-ml'), label);
+      put($('mtp-ms'), sub);
+      lb.setAttribute('aria-label', link.kind === 'write' ? '회의록 쓰기, ' + m.이름 : label + ', ' + (link.mt.날짜 ? fmtDay(link.mt.날짜) + ' ' : '') + link.mt.이름);
+    }
+  }
+
+  // 위 막대: 맨 위에서는 투명, 내리면 유리 + 아래 선. 큰 제목이 막대 밑으로 들어가면 작은 제목이 나타난다
+  function onScroll() {
+    const y = Math.max(body.scrollTop, page.scrollTop);
+    nav.classList.toggle('glass', y > 0);
+    $('mtp-nt').classList.toggle('on', $('mtp-t').getBoundingClientRect().bottom < nav.getBoundingClientRect().bottom);
+  }
+  body.addEventListener('scroll', onScroll, { passive: true });
+  page.addEventListener('scroll', onScroll, { passive: true });
+
+  // 닫기. then이 있으면 닫힌 뒤(쌓은 기록 칸이 걷힌 뒤)에 부른다
+  function leave(then) {
+    if (Ui.pane() === page) { Ui.close(page); if (then) then(); }
+    else Ui.close(page, then);
+  }
+
+  // issue를 주면(빠른 찾기의 사안) 사안 묶음을 펴고 그 줄을 펼쳐 보이는 곳으로 굴린다
+  function open(id, issue) {
+    if (!Api.data) return;
+    const was = mtId, already = page.classList.contains('on');
+    mtId = id;
+    if (!findMt()) { mtId = was; Ui.toast('다른 분이 지운 일정이에요.', null, null, 4000); return; }
+    if (was !== id) { editing = ''; top.clear(); born.clear(); }
+    peek = issue || '';
+    fill(Api.data);
+    body.scrollTop = page.scrollTop = 0;
+    onScroll();
+    if (already) {
+      if (was !== id) { page.classList.remove('swap'); void page.offsetWidth; page.classList.add('swap'); }
+      Ui.paneShut(false);
+    } else {
+      const modal = !Ui.wide();
+      Ui.detail(page, v => {
+        mtId = editing = peek = '';
+        top.clear(); born.clear();
+        toastEl.classList.toggle('low', bar.hidden);
+        if (modal) Ui.unstack(typeof v === 'function' ? v : null);
+      });
+      if (modal) { Ui.stack(() => Ui.close(page)); toastEl.classList.add('low'); }
+      Ui.paneShut(false);
+    }
+    const row = issue && iss.querySelector('[data-id="' + issue + '"]');
+    if (row) {
+      openFold('mtp-if');
+      row.classList.add('pick');
+      setTimeout(() => {
+        const sc = body.scrollHeight > body.clientHeight ? body : page, r = row.getBoundingClientRect(), br = sc.getBoundingClientRect();
+        sc.scrollTop += r.top - br.top - (br.height - r.height) / 2;
+        row.querySelector('.mline:not([hidden]), .memo:not([hidden])').focus({ preventScroll: true });
+      }, 420);
+      setTimeout(() => row.classList.remove('pick'), 1800);
+    }
+  }
+
+  $('mtp-back').addEventListener('click', () => leave());
+  $('mtp-ed').addEventListener('click', () => Edit.open({ id: mtId }));
+  $('mtp-iadd').addEventListener('click', () => Edit.open({ id: mtId })); // 사안은 회의 수정 판의 "사안 더하기"에서
+  $('mtp-tadd').addEventListener('click', () => Edit.open({ link: mtId }));
+  $('mtp-mn').addEventListener('click', () => {
+    if (!link) return;
+    Ui.toast('준비하고 있어요', null, null, 2500); // P15: 회의록 페이지(MinutePage.open), P17: 회의록 쓰기
+  });
+  $('mtp-del').addEventListener('click', async () => {
+    const m = findMt();
+    if (!m) return;
+    if (!await Ui.confirm(m.이름 + josa(m.이름, '을', '를') + ' 지울까요?', '모든 세부사항이 사라져요.', '지우기')) return;
+    const id = m.id, name = m.이름;
+    leave(() => {
+      if (Ui.current() !== 'meetings') Ui.go('meetings');
+      Ui.removed(name, { 일정: [{ id, 지움: '1' }] });
+    });
+  });
+
+  Ui.watch(d => { if (mtId && page.classList.contains('on')) fill(d); });
+
+  return { open, current: () => mtId };
+})();

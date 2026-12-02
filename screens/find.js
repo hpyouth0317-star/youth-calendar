@@ -16,8 +16,8 @@
   function target(x) {
     switch (x.kind) {
       case '행사': return () => EventPage.open(x.row.id);            // 행사 상세
-      case '회의': return () => Edit.open({ id: x.row.id });         // P14: 회의 상세로
-      case '사안': return () => Edit.open({ id: x.row.일정id });     // 사안은 그 회의의 수정 판에서 고친다. P14: 회의 상세로
+      case '회의': return () => MeetingPage.open(x.row.id);          // 회의 상세
+      case '사안': return () => MeetingPage.open(x.row.일정id, x.row.id); // 그 회의 상세를 열고 그 사안을 펼쳐 보인다
       case '할 일': return () => Edit.open({ id: (x.parent || x.row).id }); // 체크리스트 줄은 그 할 일
       default: return null;                                          // 회의록: P15에서 회의록 페이지로
     }

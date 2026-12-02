@@ -797,3 +797,26 @@ test('pastMeetings: 오늘·지난 회의만 최근 순, 날짜 미정·지운 �
   assert.deepEqual(L.pastMeetings(data, '2026-12-02').map(r => r.id), ['d', 'c', 'b', 'a']);
   assert.deepEqual(L.pastMeetings(data, '2026-12-02', 'd').map(r => r.id), ['c', 'b', 'a']);
 });
+
+test('minuteSeq · minuteLink: 회의 날짜순 차례, 회의록 줄의 세 갈래', () => {
+  const m = (id, 날짜, 시간 = '') => ({ id, 종류: '회의', 이름: id, 날짜, 시간, 지움: '' });
+  const data = { 일정: [m('a', '2026-10-25'), m('b', '2026-11-29', '13:30'), m('c', '2026-11-29', '10:00'), m('d', '2026-12-02'), m('e', '2026-12-06'), m('f', ''), m('g', '2026-11-01')],
+    항목: [], 회의록: [{ 회의id: 'b', 본문: 'ㄴ' }, { 회의id: 'a', 본문: 'ㄱ' }, { 회의id: 'c', 본문: 'ㄷ' }, { 회의id: 'g', 본문: '지운 것', 지움: 'x' }] };
+  assert.deepEqual(L.minuteSeq(data).map(x => x.mt.id), ['a', 'c', 'b']);
+  const k = id => { const r = L.minuteLink(data, id, '2026-12-02'); return r && r.kind + (r.mt ? ':' + r.mt.id : ''); };
+  assert.equal(k('b'), 'view:b');
+  assert.equal(k('d'), 'write', '오늘 회의, 회의록 없음');
+  assert.equal(k('g'), 'write', '지운 회의록은 없는 것');
+  assert.equal(k('e'), 'last:b', '아직 열리지 않은 회의는 가장 최근 회의록');
+  assert.equal(k('f'), 'last:b', '날짜 미정도 아직 열리지 않은 회의');
+  assert.equal(k('zz'), null);
+  assert.equal(L.minuteLink({ 일정: [m('e', '2026-12-06')], 항목: [], 회의록: [] }, 'e', '2026-12-02'), null);
+});
+
+test('paras · firstLine · fmtFull: 회의록 본문과 날짜', () => {
+  assert.deepEqual(L.paras('첫 문단\n둘째 줄\n\n  \n둘째 문단  \r\n\r\n셋째'), ['첫 문단\n둘째 줄', '둘째 문단', '셋째']);
+  assert.deepEqual(L.paras(''), []);
+  assert.equal(L.firstLine('\n  첫 줄이에요 \n둘째'), '첫 줄이에요');
+  assert.equal(L.fmtFull('2026-11-29'), '2026년 11월 29일 (일)');
+  assert.equal(L.fmtFull(''), '날짜 미정');
+});

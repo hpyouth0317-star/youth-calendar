@@ -141,7 +141,7 @@
   $('hs-x').addEventListener('click', () => Ui.close(sheet));
   // 행사 전체 보기: 판을 닫고 행사 상세로(폰은 판이 내려간 뒤 상세가 밀려 들어온다)
   $('hs-all').addEventListener('click', () => { const id = evId; Ui.close(sheet); EventPage.open(id); });
-  $('h-meet-b').addEventListener('click', () => { /* 회의 상세는 P14 */ });
+  $('h-meet-b').addEventListener('click', e => MeetingPage.open(e.currentTarget.dataset.id)); // 다음 회의 → 회의 상세
 
   // 프로필 동그라미: 탭 화면마다 맨 윗줄에 있다(.me-b). 어느 화면이 보이든 자료가 바뀌면 함께 고친다
   Ui.watch(d => {
@@ -189,6 +189,7 @@
       const m = s.meeting;
       $('h-meet').hidden = !m;
       if (m) {
+        $('h-meet-b').dataset.id = m.row.id;
         put($('hm-a'), '다음 회의 · ' + fmtMD(m.row.날짜) + (m.row.시간 ? ' ' + fmtTime(m.row.시간) : ''));
         put($('hm-b'), m.row.이름 + ' · 사안 ' + m.issues + '개');
       }

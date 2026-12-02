@@ -494,11 +494,42 @@ function timeAgo(at, now = new Date()) {
   return fmtMD(day);
 }
 
-// 회의록과 그 회의를 짝지어 최근 회의 순으로. [{ row: 회의록 줄, mt: 회의 줄 }]
-function minuteRows(d) {
+// 회의록과 그 회의를 짝지어 최근 회의 순으로(old가 참이면 오래된 순). [{ row: 회의록 줄, mt: 회의 줄 }]
+function minuteRows(d, old) {
   return d.회의록
     .map(row => ({ row, mt: d.일정.find(s => s.id === row.회의id) }))
-    .sort((a, b) => byDate(b.mt, a.mt));
+    .sort((a, b) => old ? byDate(a.mt, b.mt) : byDate(b.mt, a.mt));
+}
+
+// 회의록 페이지의 차례: 회의 날짜순(오래된 것이 1, 최근 것이 끝). 옆으로 밀어 넘기는 순서다(설계서 7절 ⑨).
+function minuteSeq(data) {
+  return minuteRows(alive(data), true);
+}
+
+// 회의 상세의 회의록 줄(설계서 7절 ⑧). 이 회의의 회의록이 있으면 view, 없고 회의 날짜가 오늘이거나 지났으면 write,
+// 아직 열리지 않은 회의(날짜가 앞이거나 미정)면 가장 최근 회의록으로 last, 그것도 없으면 null.
+// { kind, row?, mt? } — row·mt는 열 회의록과 그 회의.
+function minuteLink(data, meetingId, today) {
+  const d = alive(data), m = d.일정.find(r => r.id === meetingId);
+  if (!m) return null;
+  const own = d.회의록.find(r => r.회의id === m.id);
+  if (own) return { kind: 'view', row: own, mt: m };
+  if (m.날짜 && m.날짜 <= today) return { kind: 'write' };
+  const last = minuteRows(d).find(x => x.mt.날짜 && x.mt.날짜 <= today);
+  return last ? { kind: 'last', row: last.row, mt: last.mt } : null;
+}
+
+// 회의록 본문을 문단으로: 빈 줄로 나누고 앞뒤 빈칸을 뗀다(문단 안의 줄바꿈은 둔다).
+function paras(text) {
+  return String(text || '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/).map(s => s.trim()).filter(Boolean);
+}
+// 회의록 카드의 본문 첫 줄
+function firstLine(text) {
+  return String(text || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+}
+// 회의록 페이지의 날짜: 늘 해를 붙인다. '2026년 11월 29일 (일)'. 비었으면 '날짜 미정'.
+function fmtFull(ymd) {
+  return ymd ? Number(ymd.slice(0, 4)) + '년 ' + fmtDay(ymd) : '날짜 미정';
 }
 
 // 찾는 말 맞추기(회의록 찾기 · 빠른 찾기가 함께 쓴다). 대소문자와 띄어쓰기는 가리지 않고, 낱말이 여럿이면 모두 들어 있어야 한다.
@@ -727,6 +758,6 @@ if (typeof module !== 'undefined') {
     pastEvents, pastMeetings, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
     addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
-    markParts, excerpt, searchAll, kindCounts, pickKind,
+    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteLink, paras, firstLine, fmtFull,
   };
 }

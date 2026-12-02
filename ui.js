@@ -31,7 +31,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   function show(st) {
     const want = st && st.screen;
     const name = !Api.device() ? 'enter' : want && want !== 'enter' && el(want) ? want : 'home';
-    layer = null; // 화면이 바뀌며 닫히는 창은 쌓아 둔 기록 칸을 걷지 않는다(옮긴 기록을 되돌리지 않게)
+    layers.length = 0; // 화면이 바뀌며 닫히는 창은 쌓아 둔 기록 칸을 걷지 않는다(옮긴 기록을 되돌리지 않게)
     while (opened.length) close(opened[opened.length - 1]);
     undetail();
     shut(openRow);
@@ -55,19 +55,21 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     history[replace ? 'replaceState' : 'pushState'](st, '');
     show(st);
   }
-  // 뒤로 가기로 닫는 창(빠른 찾기). stack(닫기)이 기록 한 칸을 쌓고, 뒤로 가기를 누르면 화면은 그대로 두고 닫기만 부른다.
+  // 뒤로 가기로 닫는 창(빠른 찾기·상세). stack(닫기)이 기록 한 칸을 쌓고, 뒤로 가기를 누르면 화면은 그대로 두고 맨 위 닫기만 부른다.
   // 다른 길(Esc·닫기·결과 누름)로 닫으면 unstack(그다음 할 일)이 그 칸을 걷고, 걷힌 뒤에 할 일을 부른다(이어서 go를 불러도 기록이 꼬이지 않게).
-  let layer = null, eat = null;
+  // 상세 위에 상세(행사 상세 → 관련 회의록)가 겹칠 수 있어 칸은 쌓아 둔다
+  const layers = [];
+  let eat = null;
   addEventListener('popstate', e => {
     if (eat) { const f = eat; eat = null; return f(); }
-    if (layer) { const f = layer; layer = null; return f(); }
+    if (layers.length) return layers.pop()();
     Api.flush();
     show(e.state);
   });
-  function stack(close) { history.pushState(history.state, ''); layer = close; }
+  function stack(close) { history.pushState(history.state, ''); layers.push(close); }
   function unstack(then) {
-    if (!layer) return then && then();
-    layer = null;
+    if (!layers.length) return then && then();
+    layers.pop();
     eat = then || (() => {});
     history.back();
   }
@@ -140,11 +142,12 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   // 저장 실패. 바로 바꾼 것은 api.js가 이미 되돌렸다. 알리고 다시 할 길을 준다.
   const failed = retry => toast('저장하지 못했어요', retry && '다시 하기', retry, 6000);
   // 지우기. 화면은 바로 바뀌고, 서버에는 4초 뒤에 간다. 그 안에 "되돌리기"를 누르면 아무것도 가지 않는다.
-  function removed(name, tabs) {
+  // text를 주면 알림 글을 바꾼다(회의록 지우기 · 사안을 할 일로 만들기처럼 4초 되돌리기가 같은 일)
+  function removed(name, tabs, text) {
     buzz();
     const job = Api.saveLater(tabs);
-    toast('"' + name + '" 지웠어요', '되돌리기', job.undo);
-    job.done.then(r => { if (!r.ok) failed(() => removed(name, tabs)); });
+    toast(text || '"' + name + '" 지웠어요', '되돌리기', job.undo);
+    job.done.then(r => { if (!r.ok) failed(() => removed(name, tabs, text)); });
   }
 
   // ── 끝냄 동그라미 ── 누르면 바로 켜지고(진동), flip(켜짐)을 부른다. 같은 줄의 제목(.tt)에 줄이 그어진다.
@@ -168,7 +171,9 @@ const Ui = typeof document === 'undefined' ? null : (() => {
 
   // ── 밀어서 수정·지우기 ── swRow(이름, 수정할 일, 지울 일)는 <li class="sw">를 돌려준다. 앞면은 li.lastChild.
   // 손가락을 1:1로 따라오고, 끝에서 버티고, 놓는 속도까지 보아 열지 닫을지 정한다. 열린 줄은 하나뿐이다.
+  // 단추 폭이 다른 줄(회의 상세의 사안: 할 일로 만들기 104 + 지우기 76)은 li._open에 열린 폭을 적는다
   const OPEN = 152; // 단추 둘(76px씩)
+  const width = sw => sw._open || OPEN;
   let openRow = null, rd = null, eatUntil = 0;
   function slide(sw, x) {
     sw._x = x;
@@ -377,8 +382,9 @@ const Ui = typeof document === 'undefined' ? null : (() => {
       try { d.f.setPointerCapture(d.id); } catch (er) {}
     }
     let x = d.base + dx;
+    const w = width(d.sw);
     if (x > 0) x = Hand.rubber(x) * 0.3;
-    if (x < -OPEN) x = -OPEN - Hand.rubber(-OPEN - x) * 0.5;
+    if (x < -w) x = -w - Hand.rubber(-w - x) * 0.5;
     keep(d.h, stamp(e.clientX));
     slide(d.sw, x);
   });
@@ -396,9 +402,9 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     if (!d) return;
     if (!d.on) { if (d.sw === openRow) { shut(d.sw); eatUntil = performance.now() + 60; } return; } // 열린 줄을 톡 누르면 닫기만
     d.f.classList.remove('drag');
-    const isOpen = Hand.lands(d.sw._x, Hand.speed(d.h)) < -OPEN / 2;
+    const w = width(d.sw), isOpen = Hand.lands(d.sw._x, Hand.speed(d.h)) < -w / 2;
     if (openRow && openRow !== d.sw) shut(openRow);
-    slide(d.sw, isOpen ? -OPEN : 0);
+    slide(d.sw, isOpen ? -w : 0);
     openRow = isOpen ? d.sw : null;
     fabSync();
     if (isOpen) buzz();
