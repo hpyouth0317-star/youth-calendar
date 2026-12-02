@@ -254,6 +254,49 @@
           </div>
         </div></div>
       </div>
+      <!-- 회의만: 시간 칸을 누르면 바퀴 셋(오전/오후 · 시 · 분 10분 단위). 굴리거나 눌러야 값이 들어간다 -->
+      <div id="ad-mt" class="fx"><div>
+        <div class="p12">
+          <span id="ad-tm-l" class="lb">시간</span>
+          <button type="button" id="ad-tm" class="in fld" aria-labelledby="ad-tm-l ad-tm-v" aria-expanded="false" aria-controls="ad-wh"><span id="ad-tm-v" class="ph">시간 미정</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div id="ad-wh" class="fx"><div>
+            <div class="whs">
+              <span class="whband" aria-hidden="true"></span>
+              <div class="wh" role="listbox" tabindex="0" aria-label="오전 오후" data-w="ap"></div>
+              <div class="wh" role="listbox" tabindex="0" aria-label="시" data-w="hr"></div>
+              <div class="wh" role="listbox" tabindex="0" aria-label="분" data-w="mi"></div>
+            </div>
+            <div class="ad-clr"><button type="button" id="ad-tm-x" class="ghostb">지우기</button></div>
+          </div></div>
+        </div>
+      </div></div>
+      <div class="p32">
+        <button type="button" id="ad-more" class="more press" aria-expanded="false" aria-controls="ad-mr"><span>더 적기</span><span id="ad-more-h" class="more-h"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <div id="ad-mr" class="fx"><div>
+        <!-- 행사·회의: 장소, 그리고 행사는 할 일 줄들 · 회의는 사안 줄들 -->
+        <div id="ad-em" class="fx"><div>
+          <div class="p16">
+            <div class="lbr"><label for="ad-pl" class="lb">장소</label><span id="ad-pl-c" class="cnt" aria-hidden="true" hidden></span></div>
+            <input id="ad-pl" class="in" type="text" autocomplete="off" placeholder="정해지지 않았으면 비워 두세요" aria-describedby="ad-pl-e">
+            <p id="ad-pl-e" class="err-t fe" hidden></p>
+          </div>
+          <div id="ad-ev" class="fx"><div>
+            <fieldset class="p32">
+              <legend class="lb lgd">할 일</legend>
+              <ul id="ad-tds" class="ls clr"></ul>
+              <button type="button" id="ad-tds-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>할 일 더하기</button>
+            </fieldset>
+          </div></div>
+          <div id="ad-is" class="fx"><div>
+            <fieldset class="p32">
+              <legend class="lb lgd">사안</legend>
+              <ul id="ad-iss" class="ls clr"></ul>
+              <button type="button" id="ad-iss-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>사안 더하기</button>
+            </fieldset>
+          </div></div>
+        </div></div>
+      </div></div>
     </div>
     <div id="ad-done" class="ad-done" aria-hidden="true">
       <svg class="ad-ok" width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true"><circle class="c" cx="44" cy="44" r="40" stroke-width="3" transform="rotate(-90 44 44)"/><path class="m" d="M28 45l11 11 21-23" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>

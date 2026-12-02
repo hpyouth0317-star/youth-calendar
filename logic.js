@@ -573,6 +573,17 @@ function pickLabel(kind, a, b, today) {
   return fmtRange(a, b) + ' · ' + (b && b !== a ? diffDays(a, b) + 1 + '일' : '하루');
 }
 
+// ── L6. 시간 바퀴 (P8) ─────────────────────────────
+// 바퀴 셋(오전/오후 · 시 1~12 · 분 10분 단위)과 시트의 'HH:MM'(24시간)을 오간다. ap는 0 오전 · 1 오후.
+// 화면에 보일 때는 fmtTime('14:30') = '오후 2:30'.
+function toHm(ap, h, m) {
+  return String(h % 12 + ap * 12).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+function fromHm(hm) {
+  const [H, M] = hm.split(':').map(Number);
+  return { ap: H >= 12 ? 1 : 0, h: H % 12 || 12, m: M - M % 10 };
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -581,6 +592,6 @@ if (typeof module !== 'undefined') {
     alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
-    addMonth, fmtMonth, monthCells, pickRange, pickLabel,
+    addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm,
   };
 }

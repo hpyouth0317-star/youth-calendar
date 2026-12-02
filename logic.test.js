@@ -686,3 +686,21 @@ test('pickLabel: 종류마다 요약 한 줄', () => {
   assert.equal(L.pickLabel('회의', '', '', T), '');
 });
 
+// ── L6 (P8 시간 바퀴) ──
+
+test('toHm·fromHm: 오전/오후·12시·10분 단위', () => {
+  assert.equal(L.toHm(1, 2, 30), '14:30');
+  assert.equal(L.toHm(0, 12, 0), '00:00'); // 오전 12시는 자정
+  assert.equal(L.toHm(1, 12, 0), '12:00'); // 오후 12시는 낮 12시
+  assert.equal(L.toHm(0, 9, 50), '09:50');
+  assert.equal(L.toHm(1, 11, 50), '23:50');
+  assert.deepEqual(L.fromHm('14:30'), { ap: 1, h: 2, m: 30 });
+  assert.deepEqual(L.fromHm('00:00'), { ap: 0, h: 12, m: 0 });
+  assert.deepEqual(L.fromHm('12:10'), { ap: 1, h: 12, m: 10 });
+  assert.deepEqual(L.fromHm('09:45'), { ap: 0, h: 9, m: 40 }); // 시트에서 손으로 고친 값은 10분 단위로 내린다
+  for (let H = 0; H < 24; H++) for (let M = 0; M < 60; M += 10) {
+    const hm = String(H).padStart(2, '0') + ':' + String(M).padStart(2, '0'), w = L.fromHm(hm);
+    assert.equal(L.toHm(w.ap, w.h, w.m), hm);
+  }
+  assert.equal(L.fmtTime(L.toHm(1, 2, 30)), '오후 2:30');
+});
