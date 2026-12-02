@@ -2,7 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 2026-12-02 사용자: 휴대폰에서 모든 것(글자·카드·여백·탭 바)을 고르게 80%로. 휴대폰은 레이아웃 너비를 기기 너비/0.8로 잡는다
+     (390 → 487.5). CSS px 셈은 그대로라 손짓 셈·getBoundingClientRect가 깨지지 않는다. PC 브라우저는 이 줄을 읽지 않는다.
+     아이폰·아이패드는 ui.js가 maximum-scale=0.8을 더 단다(글자 칸을 누를 때 확대 막기) -->
+<meta name="viewport" content="width=device-width, initial-scale=0.8">
 <!-- 휴대폰 위 상태 표시줄 띠의 색: 하늘 맨 위 색(style.css --bg-top)과 같게 -->
 <meta name="theme-color" content="#EDF3FF">
 <!-- 설계서 14절: 스크립트·스타일·글꼴·소리는 제 파일만, 연결은 Apps Script 주소만.

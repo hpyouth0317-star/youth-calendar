@@ -16,6 +16,10 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   const TABS = ['home', 'calendar', 'events', 'meetings'];
   const $ = id => document.getElementById(id);
   const bar = $('tabbar'), fab = $('fab'), toastEl = $('toast'), home = document.querySelector('.home'), root = home.parentNode;
+  // 아이폰·아이패드(-webkit-touch-callout은 그 WebKit만 안다): 글자 칸을 누를 때 확대하지 않게 한다.
+  // iOS는 칸 글자가 화면에서 16px보다 작게 보이면 확대하고 저절로 돌아오지 않는다. 0.8배에서는 17px 칸도 13.6px로 보인다.
+  // iOS는 maximum-scale이 있어도 손가락 확대는 막지 않는다. 안드로이드 크롬은 막으므로 애플 기기에만 단다.
+  if (CSS.supports('-webkit-touch-callout', 'none')) document.querySelector('meta[name="viewport"]').content += ', maximum-scale=0.8';
   const screens = {}; // 이름 → { show(params): 화면에 들어올 때, render(data): 자료가 바뀔 때, fab(): + 단추 }
   let cur = '';       // 지금 보이는 화면 이름
 
