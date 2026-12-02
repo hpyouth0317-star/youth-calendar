@@ -10,6 +10,7 @@
   const $ = id => document.getElementById(id);
   const main = document.querySelector('[data-screen="meetings"]');
   const segEl = $('mt-seg'), panes = [$('mt-pm'), $('mt-pr')], tbdL = $('mt-tbd'), nextL = $('mt-next'), upL = $('mt-up'), pastL = $('mt-past');
+  const mlist = $('mn-list'), q = $('mn-q');
   let side = 0; // 0 회의 · 1 회의록. 앱을 켠 동안은 기억한다
   let today = todayYmd();
 
@@ -58,6 +59,37 @@
     acts(li, r.이름 + ' ' + when(r));
   }
 
+  // ── 회의록 카드 ── sync는 row.id로 짝짓는다. 회의록의 열쇠는 회의id
+  function makeMin(x) {
+    const id = x.row.id;
+    const li = Ui.swRow('', () => MinutePage.edit(id), () => {
+      const m = Api.data.tabs.일정.find(r => r.id === id);
+      if (m) Ui.removed(m.이름, { 회의록: [{ 회의id: id, 지움: '1' }] }, '"' + m.이름 + '" 회의록을 지웠어요');
+    });
+    li.classList.add('gl', 'mcw');
+    li.lastChild.innerHTML = '<button type="button" class="mcb"><span class="mdt"></span><span class="mtl"></span><span class="mfl"></span></button>';
+    li.lastChild.firstChild.addEventListener('click', () => MinutePage.open(id));
+    return li;
+  }
+  function fillMin(li, x) {
+    const mt = x.m.mt, first = firstLine(x.m.row.본문), name = when(mt) + ' ' + mt.이름;
+    put(li.querySelector('.mdt'), when(mt));
+    put(li.querySelector('.mtl'), mt.이름);
+    put(li.querySelector('.mfl'), first);
+    li.classList.toggle('off', !x.hit); // 찾는 말에 맞지 않으면 접힌다
+    li.inert = !x.hit;
+    li.querySelector('.mcb').setAttribute('aria-label', name + ', ' + first + ', 회의록 보기');
+    acts(li, name + ' 회의록');
+  }
+  function drawMinutes(d) {
+    const s = q.value.trim(), hits = new Set(searchMinutes(d.tabs, s).map(x => x.row.회의id));
+    Ui.sync(mlist, searchMinutes(d.tabs, '').map(m => ({ row: { id: m.row.회의id }, m, hit: hits.has(m.row.회의id) })), makeMin, fillMin, Ui.fold);
+    const none = $('mn-none');
+    none.hidden = hits.size > 0;
+    put(none, s ? '"' + s + '"에 맞는 회의록이 없어요' : '아직 회의록이 없어요');
+    put($('mn-live'), s ? '회의록 ' + hits.size + '개' : '');
+  }
+
   function draw(d) {
     today = todayYmd();
     main.classList.remove('wait');
@@ -71,6 +103,7 @@
     Ui.sync(pastL, g.past, makeRow, fillRow(false), Ui.fold);
     pastL.hidden = !pastL.children.length;
     $('mt-pnone').hidden = pastL.children.length > 0;
+    drawMinutes(d);
   }
 
   // 두 칸 갈아 끼우기: 나가는 칸은 옆으로 비키며 사라지고(아래 칸은 480ms 뒤 높이를 내준다) 들어오는 칸이 떠오른다
@@ -85,10 +118,11 @@
     side = i;
     showSide();
   });
+  q.addEventListener('input', () => { Ui.shut(); if (Api.data) drawMinutes(Api.data); });
   showSide();
 
   Ui.screen('meetings', {
-    fab() { Edit.open({ kind: '회의' }); }, // 회의록 쪽은 P15·P17에서 새 회의록으로
+    fab() { if (side) MinutePage.edit(); else Edit.open({ kind: '회의' }); },
     render: draw,
   });
 })();

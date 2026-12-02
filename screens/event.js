@@ -78,16 +78,21 @@ const EventPage = (() => {
     Ui.sync(list, items.map(row => ({ row })), makeRow, fillRow, Ui.fold);
     $('evp-none').hidden = list.children.length > 0;
     $('evp-imw').hidden = !Import.has('행사', ev.이름, ev.id); // 지난 행사가 하나도 없으면 단추를 숨긴다
-    // 관련 회의록: 없으면 묶음째 숨긴다. 회의록 페이지(P15)가 생기면 줄을 누르면 그리로 간다
+    // 관련 회의록: 없으면 묶음째 숨긴다. 줄을 누르면 그 회의록 페이지(MinutePage)
     const mins = relatedMinutes(d.tabs, ev.이름), ml = $('evp-ml');
     $('evp-mn').hidden = !mins.length;
     put($('evp-mc'), String(mins.length));
     ml.textContent = '';
     for (const m of mins) {
-      const li = document.createElement('li');
-      li.innerHTML = '<span class="mn-t"></span><span class="mn-d"></span>';
-      li.firstChild.textContent = m.mt.이름;
-      li.lastChild.textContent = m.mt.날짜 ? fmtMD(m.mt.날짜) : '날짜 미정';
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mn-b';
+      b.innerHTML = '<span class="mn-t"></span><span class="mn-d"></span>';
+      b.firstChild.textContent = m.mt.이름;
+      b.lastChild.textContent = m.mt.날짜 ? fmtMD(m.mt.날짜) : '날짜 미정';
+      b.setAttribute('aria-label', (m.mt.날짜 ? fmtMD(m.mt.날짜) + ' ' : '') + m.mt.이름 + ' 회의록 보기');
+      b.addEventListener('click', () => MinutePage.open(m.mt.id));
+      li.append(b);
       ml.append(li);
     }
   }

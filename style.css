@@ -510,6 +510,8 @@ html,body{overscroll-behavior:none}
 .cards .card.hot.sel{box-shadow:var(--rim),inset 0 0 0 1.5px var(--acc),0 0 0 3px #FFFFFF,0 0 0 5px var(--acc),var(--lift-sm)}
 }
 @keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hs.mnp.swap>*{animation:none}
+.hs.mnp.swap .mpg:not(.off){animation:swap 520ms var(--spring)}
 @media (min-width:1180px){
 :root{--side:248px;--pane:412px;--pad-menu:16px;--pad-fab:16px}
 .tabbar{align-items:stretch;padding:28px 16px 20px}
@@ -861,7 +863,7 @@ html,body{overscroll-behavior:none}
 .evp-mh{margin:0}
 .evp-mc{font-weight:500}
 .evp-ml{list-style:none;margin:4px 0 0;padding:0;border-radius:var(--r-panel);overflow:hidden}
-.evp-ml li{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:0 16px;box-shadow:inset 0 -0.5px 0 var(--hair)}
+.evp-ml li{box-shadow:inset 0 -0.5px 0 var(--hair)}
 .evp-ml li:last-child{box-shadow:none}
 .mn-t{font-size:16px;font-weight:600}
 .mn-d{font-size:13px;color:var(--ink2)}
@@ -957,7 +959,9 @@ html,body{overscroll-behavior:none}
 .pane.off{max-height:0;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 480ms var(--spring),visibility 0s linear 480ms,max-height 0s linear 480ms}
 .pane.off.l{transform:translateX(-24px)}
 .pane.off.r{transform:translateX(24px)}
-.pane .fold:not(.shut){visibility:inherit}
+/* 펼친 접는 칸은 부모의 visibility를 따른다(M 시안). 숨은 칸(.pane.off)이나 닫힌 판 안의 펼친 칸이 visible로 뚫고 나와
+   초점·누름을 받지 않게. 동작 줄이기에서는 닫힌 판이 제자리에 투명하게 있어 회의 상세의 펼친 묶음이 탭 화면 누름을 가로챘다 */
+.fold:not(.shut){visibility:inherit}
 .mt-g{margin:0 var(--sp-x)}
 .mt-g~.mt-g{margin-top:var(--sp-sec)}
 .tbdf:not(.shut)>div{overflow:visible}
@@ -1014,6 +1018,65 @@ html,body{overscroll-behavior:none}
    좁은 카드(768의 행사·회의 카드)는 가운데를 눌러도 띠에 막혀 열리지 않았다 */
 .acts{pointer-events:none}
 .act{pointer-events:auto}
+}
+
+/* ⑥-15 회의록 (P15). 출처는 M-meetings의 회의록 쪽과 M-minute의 마지막에 이기는 값(인라인 style은 클래스로). 이름이 겹치는 것만 바꿨다:
+   카드 .mcard → .mcw(공용 밀기 줄 .sw를 덧입는다), 넘김 띠 .strip → .mnp-strip, 한 장 .pg → .mpg, 아래 단추 .nav · .navpair → .mnp-nv · .mnp-pair.
+   찾는 말에 맞지 않는 카드(.off)와 지운 카드(.gone)는 같은 모양으로 접힌다. 회의록 페이지는 행사 상세 판(.evp)을 입되 판 전체가 아니라 장마다 스크롤한다 */
+.mq{position:relative;margin:0 var(--sp-x)}
+.mq svg{position:absolute;left:14px;top:13px;pointer-events:none}
+.srch{display:block;width:100%;min-height:44px;box-sizing:border-box;padding:0 14px 0 40px;border:0;border-radius:12px;background:var(--soft);box-shadow:var(--soft-sh);font:400 16px 'Pretendard',system-ui,sans-serif;color:var(--ink);outline-offset:3px;-webkit-appearance:none;appearance:none}
+.srch::placeholder{color:var(--ink2)}
+.mlist{list-style:none;margin:16px var(--sp-x) 0;padding:0}
+.sw.mcw{max-height:280px;border-radius:var(--r-panel);box-shadow:var(--rim),var(--lift-sm);transition:max-height 480ms var(--spring),opacity 280ms ease,margin-top 480ms var(--spring),visibility 0s linear 0s}
+.sw.mcw.gone,.sw.mcw.off{max-height:0;opacity:0;box-shadow:none;visibility:hidden;transition:max-height 480ms var(--spring),opacity 220ms ease,margin-top 480ms var(--spring),visibility 0s linear 480ms}
+.mlist>.mcw{margin-top:0 !important}
+.mlist>.mcw:not(.gone):not(.off)~.mcw:not(.gone):not(.off){margin-top:var(--sp) !important}
+.mcw .front{min-height:0;background:transparent;box-shadow:none}
+.mcb{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:16px 2px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.mdt{font-size:13px;color:var(--ink2)}
+.mtl{margin-top:4px;font-size:20px;font-weight:700;letter-spacing:-0.015em}
+.mfl{margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;color:var(--ink2)}
+.mn-none{margin:0 var(--sp-x)}
+/* 회의록 페이지: 위 막대는 장 위에 떠 있고(지금 장을 내리면 유리), 아래 단추 둘은 붙박이 */
+.mnp{--mnp-b:var(--pad-b)}
+.mnp .evp-nav.mnp-nav{position:absolute;top:0;left:0;right:0}
+.mnp-r{justify-self:end;display:flex;align-items:center;white-space:nowrap}
+.mnp-pos{padding:0 4px;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.mnp-strip{position:absolute;inset:0;transition:transform 560ms var(--spring)}
+.mnp-strip.drag{transition:none;-webkit-user-select:none;user-select:none}
+.mpg{position:absolute;top:0;bottom:0;width:100%;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:60px 24px calc(var(--mnp-b) + 60px + 32px);touch-action:pan-y;visibility:visible;opacity:1;transition:visibility 0s linear 0s,opacity 300ms ease;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - var(--mnp-b) - 100px),transparent calc(100% - var(--mnp-b) - 64px));mask-image:linear-gradient(180deg,#000 calc(100% - var(--mnp-b) - 100px),transparent calc(100% - var(--mnp-b) - 64px))}
+.mpg.off{visibility:hidden;pointer-events:none;transition:visibility 0s linear 560ms,opacity 300ms ease}
+.mnp-strip.drag .mpg.off{visibility:visible}
+.mpg-d{margin:8px 0 0;font-size:15px;color:var(--ink2)}
+.mpg-t{margin:4px 0 0;font-size:34px;font-weight:750;letter-spacing:-0.025em;line-height:1.15}
+.mpg-b{margin-top:32px}
+.mpg-b p{margin:0 0 16px;font-size:17px;line-height:1.75;color:var(--ink);letter-spacing:-0.005em;white-space:pre-line}
+.mnp-pair{position:absolute;left:24px;right:24px;bottom:var(--mnp-b);z-index:5;display:flex;gap:12px}
+.mnp-nv{flex:1 1 0;min-width:0;min-height:60px;display:flex;align-items:center;gap:6px;padding:8px 14px;border:0;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-sh);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mnp-nv:disabled{opacity:.45;cursor:default}
+.mnp-nv:disabled:active{transform:none}
+.mnp-nv>span{min-width:0;display:flex;flex-direction:column}
+.mnp-nx{justify-content:flex-end;text-align:right}
+.mnp-nx>span{align-items:flex-end}
+.nv-k{font-size:13px;color:var(--ink2)}
+.nv-n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+/* 행사 상세의 관련 회의록 줄: 누르면 회의록 페이지 */
+.mn-b{width:100%;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 16px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+@media (min-width:640px){
+.mq,.mlist,.mn-none{margin-left:0;margin-right:0}
+.mnp{--mnp-b:24px;overflow:hidden}
+.mpg{padding-left:var(--pad-pane);padding-right:var(--pad-pane);padding-top:56px}
+.mpg-t{font-size:28px}
+.mnp-pair{left:var(--pad-pane);right:var(--pad-pane)}
+}
+@media (min-width:640px) and (hover:hover){
+.mlist .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
+.mlist .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
+.mlist .act.edit{background:var(--tint)}
+.mlist>.sw:hover>.acts{clip-path:none !important}
+.mcw:hover{background:rgba(255,255,255,.7)}
+.mn-b:hover{background:rgba(255,255,255,.5)}
 }
 
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
@@ -1077,6 +1140,12 @@ html,body{overscroll-behavior:none}
 .ipkb input:active{transform:none}
 .ipkb svg{transform:none;transition:opacity 200ms ease}
 .pane.off.l,.pane.off.r{transform:none}
+.mnp-strip{transform:none !important;transition:none}
+.mpg{left:0 !important}
+.mpg.off{opacity:0;transition:visibility 0s linear 300ms,opacity 300ms ease}
+.mnp-strip.drag .mpg.off{visibility:hidden}
+.hs.mnp.swap .mpg:not(.off){animation-name:fd}
+.sw.mcw,.sw.mcw.gone,.sw.mcw.off{transition:opacity 280ms ease,visibility 0s linear 280ms}
 }
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */
@@ -1099,6 +1168,8 @@ html,body{overscroll-behavior:none}
 .todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
 .mlink:hover{background:#FFFFFF}
+.mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
+.mcw:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}
@@ -1111,6 +1182,8 @@ html,body{overscroll-behavior:none}
 .todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
 .mlink:hover{background:#FFFFFF}
+.mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
+.mcw:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}

@@ -58,17 +58,18 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   // 뒤로 가기로 닫는 창(빠른 찾기·상세). stack(닫기)이 기록 한 칸을 쌓고, 뒤로 가기를 누르면 화면은 그대로 두고 맨 위 닫기만 부른다.
   // 다른 길(Esc·닫기·결과 누름)로 닫으면 unstack(그다음 할 일)이 그 칸을 걷고, 걷힌 뒤에 할 일을 부른다(이어서 go를 불러도 기록이 꼬이지 않게).
   // 상세 위에 상세(행사 상세 → 관련 회의록)가 겹칠 수 있어 칸은 쌓아 둔다
+  // 뒤로 가기로 닫는 동안(popping)에는 닫힌 창의 unstack이 아래 창의 칸까지 걷지 않게 한다
   const layers = [];
-  let eat = null;
+  let eat = null, popping = false;
   addEventListener('popstate', e => {
     if (eat) { const f = eat; eat = null; return f(); }
-    if (layers.length) return layers.pop()();
+    if (layers.length) { const f = layers.pop(); popping = true; try { f(); } finally { popping = false; } return; }
     Api.flush();
     show(e.state);
   });
   function stack(close) { history.pushState(history.state, ''); layers.push(close); }
   function unstack(then) {
-    if (!layers.length) return then && then();
+    if (popping || !layers.length) return then && then();
     layers.pop();
     eat = then || (() => {});
     history.back();

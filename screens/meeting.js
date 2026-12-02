@@ -195,7 +195,8 @@ const MeetingPage = (() => {
   $('mtp-tadd').addEventListener('click', () => Edit.open({ link: mtId }));
   $('mtp-mn').addEventListener('click', () => {
     if (!link) return;
-    Ui.toast('준비하고 있어요', null, null, 2500); // P15: 회의록 페이지(MinutePage.open), P17: 회의록 쓰기
+    if (link.kind === 'write') MinutePage.edit(null, mtId); // P17: 이 회의의 날짜·제목이 채워진 회의록 쓰기
+    else MinutePage.open(link.mt.id);
   });
   $('mtp-del').addEventListener('click', async () => {
     const m = findMt();

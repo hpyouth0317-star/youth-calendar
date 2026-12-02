@@ -131,9 +131,16 @@
             <div id="mt-pnone" class="gl panel" hidden><p class="empty">종료된 회의가 없어요</p></div>
           </section>
         </div>
-        <!-- 회의록 쪽(P15) -->
+        <!-- 회의록 쪽: 찾기 칸 · 카드(날짜 · 제목 · 본문 첫 줄). 맞지 않는 카드는 접혀 숨는다 -->
         <div id="mt-pr" class="pane r off">
-          <section class="mt-g"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+          <div class="mq">
+            <label for="mn-q" class="sr">회의록 찾기</label>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+            <input id="mn-q" class="srch" type="search" enterkeyhint="search" spellcheck="false" placeholder="제목, 내용, 날짜로 찾기 (예: 11/29)">
+          </div>
+          <p id="mn-live" class="sr" role="status" aria-live="polite"></p>
+          <ul id="mn-list" class="mlist" aria-label="회의록"></ul>
+          <p id="mn-none" class="empty mn-none" hidden></p>
         </div>
       </div>
     </main>
@@ -297,6 +304,21 @@
       <div class="evp-s"><button type="button" id="mtp-mn" class="press gl mlink" hidden><span id="mtp-ml" class="mlk-l"></span><span id="mtp-ms" class="mlk-s"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <div class="evp-s"><button type="button" id="mtp-del" class="press evp-del">회의 지우기</button></div>
     </div>
+  </section>
+  <!-- 회의록 페이지(screens/minute.js, 시안 M-minute · 구성 P-minute). 행사 상세와 같은 틀(.sheet.hs.evp). 회의록마다 한 장(.mpg)을 띠에 나란히 두고 옆으로 밀어 넘긴다.
+       위 막대 "‹ 회의록" · 작은 제목 · 위치(3 / 4) · "수정"(P17), 아래 붙박이 "이전 회의록" · "다음 회의록" -->
+  <section id="mnp" class="sheet hs evp mnp" role="dialog" aria-modal="true">
+    <div id="mnp-strip" class="mnp-strip"></div>
+    <div id="mnp-nav" class="evp-nav mnp-nav">
+      <button type="button" id="mnp-back" class="evp-back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sr">뒤로: </span>회의록</button>
+      <p id="mnp-nt" class="navt" aria-hidden="true"></p>
+      <span class="mnp-r"><span id="mnp-pos" class="mnp-pos" aria-hidden="true"></span><button type="button" id="mnp-ed" class="hit evp-ed">수정</button></span>
+    </div>
+    <div class="mnp-pair">
+      <button type="button" id="mnp-pv" class="mnp-nv press"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span><span class="nv-k">이전 회의록</span><span id="mnp-pvn" class="nv-n"></span></span></button>
+      <button type="button" id="mnp-nx" class="mnp-nv mnp-nx press"><span><span class="nv-k">다음 회의록</span><span id="mnp-nxn" class="nv-n"></span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p id="mnp-live" class="sr" role="status" aria-live="polite"></p>
   </section>
   <div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button" class="tbtn" hidden></button></div>
   <div id="scrim2" class="scrim2" aria-hidden="true"></div>
@@ -535,5 +557,6 @@
 <script src="screens/event.js?v=2612021949"></script>
 <script src="screens/meetings.js?v=2612021949"></script>
 <script src="screens/meeting.js?v=2612021949"></script>
+<script src="screens/minute.js?v=2612021949"></script>
 </body>
 </html>
