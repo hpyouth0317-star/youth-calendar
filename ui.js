@@ -302,11 +302,14 @@ const Ui = typeof document === 'undefined' ? null : (() => {
       const a = document.activeElement;
       if (mqTab.matches || !p.classList.contains('on') || !box.contains(a) || !typing(a)) return;
       const r = a.getBoundingClientRect(), br = box.getBoundingClientRect();
+      // 이미 넉넉히 보이면(위 16 · 아래 1/4 띠 밖) 굴리지 않는다. 손가락 밑에서 줄이 괜히 움직이지 않게
+      if (r.top >= br.top + 16 && r.bottom <= br.bottom - br.height / 4) return;
       box.scrollTop += r.top - br.top - (br.height - r.height) / 2;
     };
     onView(() => { fit(); keep(); });
-    // 새 줄은 자라며 들어오므로(480ms) 다 자란 뒤에 한 번 더 맞춘다
-    box.addEventListener('focusin', () => { setTimeout(keep, 60); setTimeout(keep, 520); });
+    // 새 줄은 자라며 들어오므로(480ms) 다 자란 뒤에 한 번 더 본다. 그사이 다른 칸으로 가면 앞 것은 걷는다
+    let t1 = 0, t2 = 0;
+    box.addEventListener('focusin', () => { clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(keep, 60); t2 = setTimeout(keep, 520); });
     return fit;
   }
   // 아이폰의 "자동 완성 연락처" 막대가 어디서도 뜨지 않게: 모든 글 칸에 자동 완성·고침·대문자를 끈다(나중에 생기는 칸까지).
