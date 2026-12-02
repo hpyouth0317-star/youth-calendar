@@ -244,6 +244,7 @@ function monthGrid(data, year, month, today) {
   for (let ymd = start; ymd <= end; ymd = addDays(ymd, 1)) {
     if (weekdayOf(ymd) === 1) weeks.push([]);
     const it = itemsOn(d, ymd);
+    const due = it.todos.filter(t => !t.끝냄).length;
     weeks[weeks.length - 1].push({
       ymd,
       day: Number(ymd.slice(8)),
@@ -251,7 +252,8 @@ function monthGrid(data, year, month, today) {
       isToday: ymd === today,
       ev: it.events.length > 0,
       mt: it.meetings.length > 0,
-      due: it.todos.some(t => !t.끝냄),
+      due: due > 0,
+      n: { ev: it.events.length, mt: it.meetings.length, due }, // 읽어 주는 글("행사 1, 마감 2")에 쓴다
     });
   }
   return weeks;
@@ -267,6 +269,38 @@ function yearRows(data, year) {
     rows.push({ year: y, month: m, events: evs.filter(r => r.날짜.slice(0, 7) === ym) });
   }
   return rows;
+}
+
+// 달력 탭이 넘길 수 있는 달들 { from, to }('YYYY-MM'). 지금 임기 해(12월~11월)와 자료가 있는 달을 모두 품는다
+// (설계서 0절 "자료가 있는 만큼 넘긴다"). 지금 해는 비어 있어도 넘겨 보며 + 로 더할 수 있게 둔다.
+function calSpan(data, today) {
+  const d = alive(data), t = termOf(today);
+  const ds = [t.start, t.end];
+  d.일정.forEach(r => { if (r.날짜) ds.push(r.날짜, endOf(r)); });
+  d.항목.forEach(r => { if (isTodo(r) && r.기한) ds.push(r.기한); });
+  ds.sort();
+  return { from: ds[0].slice(0, 7), to: ds[ds.length - 1].slice(0, 7) };
+}
+
+// 달을 넘겼을 때 고를 날: 이번 달이면 오늘, 아니면 점(행사·회의·안 끝난 마감)이 있는 첫날, 없으면 1일(시안 P-calendar).
+function firstBusy(data, ym, today) {
+  if (today.slice(0, 7) === ym) return today;
+  const [y, m] = ym.split('-').map(Number);
+  const hit = monthGrid(data, y, m, today).flat().find(c => c.inMonth && (c.ev || c.mt || c.due));
+  return hit ? hit.ymd : ym + '-01';
+}
+
+// 일정(행사·회의)의 남은 날 꼬리: 'n일 남음' · '오늘'(여러 날 행사는 끝날까지) · '종료'.
+function leftTag(start, end, today) {
+  const n = diffDays(today, start);
+  return n > 0 ? n + '일 남음' : (end || start) >= today ? '오늘' : '종료';
+}
+
+// 달 머리 아래 줄의 날만: '6일' · '12–14일' · 달을 넘으면 '30일–2월 1일'.
+function fmtDays(start, end) {
+  const d = Number(start.slice(8));
+  if (!end || end === start) return d + '일';
+  return start.slice(0, 7) === end.slice(0, 7) ? d + '–' + Number(end.slice(8)) + '일' : d + '일–' + fmtMD(end);
 }
 
 // ── L3. 가져오기 셈 ──────────────────────────────────
@@ -519,6 +553,14 @@ function minuteLink(data, meetingId, today) {
   return last ? { kind: 'last', row: last.row, mt: last.mt } : null;
 }
 
+// 새 회의록을 붙일 회의(설계서 5절 "맞는 회의가 없으면 회의 한 줄을 함께 만든다"). 날짜가 같고 이름이 같은(앞뒤·겹친 빈칸만 정리) 회의 가운데
+// 아직 회의록이 없는 것의 id, 없으면 ''. 회의록이 이미 있는 회의에는 붙이지 않는다(남이 쓴 본문을 덮지 않게).
+function minuteMeeting(data, date, name) {
+  const d = alive(data), has = new Set(d.회의록.map(r => r.회의id));
+  const m = d.일정.find(r => r.종류 === '회의' && r.날짜 === date && textKey(r.이름) === textKey(name) && !has.has(r.id));
+  return m ? m.id : '';
+}
+
 // 회의록 본문을 문단으로: 빈 줄로 나누고 앞뒤 빈칸을 뗀다(문단 안의 줄바꿈은 둔다).
 function paras(text) {
   return String(text || '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/).map(s => s.trim()).filter(Boolean);
@@ -754,10 +796,10 @@ if (typeof module !== 'undefined') {
   module.exports = {
     todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, weekOfMonth, weekLabel, termOf,
     fmtMD, fmtDay, fmtRange, fmtRangeY, fmtSpan, fmtLong, fmtTime, dueLabel,
-    alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
+    alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows, calSpan, firstBusy, leftTag, fmtDays,
     pastEvents, pastMeetings, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
     addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
-    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteLink, paras, firstLine, fmtFull,
+    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteLink, minuteMeeting, paras, firstLine, fmtFull,
   };
 }

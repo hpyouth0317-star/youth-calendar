@@ -341,6 +341,35 @@ test('yearRows: 12월부터 11월까지 열두 달', () => {
   assert.deepEqual(rows[2].events.map(e => e.id), ['c']);
 });
 
+test('monthGrid: 2027년 2월 12~14일 행사는 사흘 모두 점, 칸마다 수', () => {
+  const data = { 일정: [ev('e1', '겨울 수련회', '2027-02-12', { 끝날: '2027-02-14' }), mt('m1', '리더회의', '2027-02-13')],
+    항목: [todo('t1', '가', '2027-02-13'), todo('t2', '나', '2027-02-13'), todo('t3', '다', '2027-02-13', { 끝냄: '2027-02-10' })] };
+  const cells = L.monthGrid(data, 2027, 2, '2027-01-04').flat();
+  assert.deepEqual(cells.filter(c => c.ev).map(c => c.ymd), ['2027-02-12', '2027-02-13', '2027-02-14']);
+  assert.deepEqual(cells.find(c => c.ymd === '2027-02-13').n, { ev: 1, mt: 1, due: 2 });
+  // 실제 달력과 요일이 맞는다: 2027-02-01은 월요일(첫 칸), 2026-12-01은 화요일(둘째 칸)
+  assert.equal(cells[0].ymd, '2027-02-01');
+  assert.equal(L.monthGrid(data, 2026, 12, '2026-12-01')[0][1].ymd, '2026-12-01');
+});
+
+test('calSpan · firstBusy · leftTag · fmtDays: 달력 탭', () => {
+  const data = { 일정: [ev('e1', '수련회', '2028-01-30', { 끝날: '2028-02-01' }), mt('m1', '회의', '2026-03-08'), mt('m2', '미정', '')],
+    항목: [todo('t1', '가', '2026-12-17'), todo('t2', '지움', '2030-01-01', { 지움: 'x' })] };
+  assert.deepEqual(L.calSpan(data, '2026-12-02'), { from: '2026-03', to: '2028-02' });
+  assert.deepEqual(L.calSpan({ 일정: [], 항목: [] }, '2026-12-02'), { from: '2026-12', to: '2027-11' });
+  assert.deepEqual(L.calSpan({ 일정: [], 항목: [] }, '2026-11-30'), { from: '2025-12', to: '2026-11' });
+  assert.equal(L.firstBusy(data, '2026-12', '2026-12-02'), '2026-12-02', '이번 달은 오늘');
+  assert.equal(L.firstBusy(data, '2028-02', '2026-12-02'), '2028-02-01', '여러 날 행사가 이어진 첫날');
+  assert.equal(L.firstBusy(data, '2027-05', '2026-12-02'), '2027-05-01', '빈 달은 1일');
+  assert.equal(L.leftTag('2026-12-06', '', '2026-12-02'), '4일 남음');
+  assert.equal(L.leftTag('2026-12-01', '2026-12-03', '2026-12-02'), '오늘');
+  assert.equal(L.leftTag('2026-12-02', '', '2026-12-02'), '오늘');
+  assert.equal(L.leftTag('2026-11-29', '', '2026-12-02'), '종료');
+  assert.equal(L.fmtDays('2026-12-06', ''), '6일');
+  assert.equal(L.fmtDays('2027-02-12', '2027-02-14'), '12–14일');
+  assert.equal(L.fmtDays('2028-01-30', '2028-02-01'), '30일–2월 1일');
+});
+
 // ── L3 ──
 
 test('pastEvents: 같은 이름, 닮은 이름, 나머지 순, 같은 무리는 최근 순', () => {
@@ -819,4 +848,15 @@ test('paras · firstLine · fmtFull: 회의록 본문과 날짜', () => {
   assert.equal(L.firstLine('\n  첫 줄이에요 \n둘째'), '첫 줄이에요');
   assert.equal(L.fmtFull('2026-11-29'), '2026년 11월 29일 (일)');
   assert.equal(L.fmtFull(''), '날짜 미정');
+});
+
+test('minuteMeeting: 같은 날·같은 이름이고 회의록이 없는 회의에만 붙인다', () => {
+  const data = { 일정: [mt('a', '신리더회의', '2026-11-29'), mt('b', '리더회의', '2026-11-29'), mt('c', '리더회의', '2026-12-06'), mt('d', '기도 모임', '2026-12-06', { 지움: 'x' }), ev('e', '리더회의', '2026-12-13')],
+    항목: [], 회의록: [{ 회의id: 'b', 본문: '있음', 지움: '' }, { 회의id: 'c', 본문: '지운 것', 지움: 'x' }] };
+  assert.equal(L.minuteMeeting(data, '2026-11-29', '  신리더회의 '), 'a');
+  assert.equal(L.minuteMeeting(data, '2026-11-29', '리더회의'), '', '회의록이 이미 있는 회의');
+  assert.equal(L.minuteMeeting(data, '2026-12-06', '리더회의'), 'c', '지운 회의록은 없는 것');
+  assert.equal(L.minuteMeeting(data, '2026-12-06', '기도 모임'), '', '지운 회의');
+  assert.equal(L.minuteMeeting(data, '2026-12-13', '리더회의'), '', '행사는 아님');
+  assert.equal(L.minuteMeeting(data, '2026-11-30', '신리더회의'), '', '날짜가 다름');
 });

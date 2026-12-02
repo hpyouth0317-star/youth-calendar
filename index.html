@@ -70,9 +70,46 @@
       </section>
     </main>
 
-    <main class="scrl" data-screen="calendar" hidden>
-      <header class="hd"><h1 class="ttl">달력</h1></header>
-      <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+    <!-- 달력 탭(screens/calendar.js, 시안 M-calendar · 구성 P-calendar). 머리는 행사·회의 탭과 같은 꼴(제목 자리 통일) → [월 | 한 해].
+         월: 달 이름 양옆 단추·옆으로 밀기로 넘김(이전·이번·다음 달 판 셋을 띠에 나란히), 월요일부터, 점 셋, 고른 날의 목록.
+         한 해: 임기 해(12월~11월)의 행사를 달마다 묶은 줄 -->
+    <main class="scrl wait" data-screen="calendar" hidden>
+      <header class="hd thd">
+        <div class="trow">
+          <div class="vact">
+            <button type="button" class="press bev bell-b" aria-label="알림" aria-haspopup="dialog" aria-expanded="false"><svg class="bell-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="rdot" aria-hidden="true"></span></button>
+            <button type="button" class="press bev find-b" aria-label="찾기" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+            <button type="button" class="press bev me-b" aria-label="프로필" aria-haspopup="dialog" aria-expanded="false"><span class="cv s34" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="ttr"><h1 class="ttl">달력</h1></div>
+        <div id="cl-seg" class="seg ev-seg" role="group" aria-label="보기 고르기"><span class="thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">월</button><button type="button" aria-pressed="false">한 해</button></div>
+      </header>
+      <div id="cl-view" class="swap">
+        <div id="cl-mo">
+          <div class="cl-nav">
+            <button type="button" id="cl-pv" class="press nb" aria-label="이전 달"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <div class="mtitle"><h2 id="cl-t" class="cl-t" aria-live="polite"></h2><button type="button" id="cl-today" class="today-b hit" aria-label="오늘로 가기" hidden>오늘</button></div>
+            <button type="button" id="cl-nx" class="press nb" aria-label="다음 달"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="cl-wk" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+          <div id="cl-wrap" class="swap mwrap"><div id="cl-track" class="mtrack"><div class="cl-p"></div><div class="cl-p"></div><div class="cl-p"></div></div></div>
+          <p class="legend"><span><i class="cdt cev" aria-hidden="true"></i>행사</span><span><i class="cdt cmt" aria-hidden="true"></i>회의</span><span><i class="cdt cdl" aria-hidden="true"></i>할 일 기한</span></p>
+          <section id="cl-day" class="swap cl-day" aria-labelledby="cl-dh">
+            <h2 id="cl-dh" class="sh"></h2>
+            <div class="cl-ls">
+              <span class="sk skel cl-sk1" aria-hidden="true"></span><span class="sk skel cl-sk2" aria-hidden="true"></span>
+              <ul id="cl-links" class="gl cl-lk" aria-label="행사와 회의" hidden></ul>
+              <ul id="cl-tds" class="gl todos" aria-label="마감 할 일" hidden></ul>
+              <div id="cl-none" class="gl panel" hidden><p class="empty">이날은 일정이 없어요</p></div>
+            </div>
+          </section>
+        </div>
+        <div id="cl-yr" hidden>
+          <div id="cl-yl" class="cl-yl"></div>
+          <p id="cl-yn" class="cl-yn"></p>
+        </div>
+      </div>
     </main>
 
     <!-- 행사 탭(screens/events.js, 시안 M-events). 맨 윗줄 종·찾기·프로필 → 큰 제목과 해 단추 → [예정 | 종료] → 카드.
@@ -558,5 +595,6 @@
 <script src="screens/meetings.js?v=2612022131"></script>
 <script src="screens/meeting.js?v=2612022131"></script>
 <script src="screens/minute.js?v=2612022131"></script>
+<script src="screens/calendar.js?v=2612022131"></script>
 </body>
 </html>
