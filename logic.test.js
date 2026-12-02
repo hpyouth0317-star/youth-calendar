@@ -182,6 +182,47 @@ test('homeSections: 할 일 목록이 주일 밤과 월요일 아침에 바뀐�
   assert.deepEqual(wed3.todos.map(x => x.row.id), ['late', 'w2', 'w3a', 'w3b', 'w3c', 'w3d', 'w3e', 'free']);
 });
 
+test('weekOfMonth: 목요일이 든 달로 센다(달 걸친 주, 1일 월·일요일인 달)', () => {
+  const w = ymd => L.weekLabel(ymd);
+  assert.equal(w('2026-11-30'), '12월 첫째주'); // 월 — 목요일 12/3
+  assert.equal(w('2026-12-06'), '12월 첫째주'); // 주일은 그 주의 끝
+  assert.equal(w('2026-12-07'), '12월 둘째주');
+  assert.equal(w('2026-12-02'), '12월 첫째주');
+  assert.equal(w('2026-12-28'), '12월 다섯째주'); // 목요일 12/31
+  assert.equal(w('2027-01-03'), '12월 다섯째주');
+  assert.equal(w('2027-01-04'), '1월 첫째주');
+  assert.equal(w('2026-06-01'), '6월 첫째주'); // 1일이 월요일
+  assert.equal(w('2026-06-29'), '7월 첫째주'); // 목요일 7/2
+  assert.equal(w('2026-02-01'), '1월 다섯째주'); // 1일이 주일: 그 주 목요일은 1/29
+  assert.equal(w('2026-02-02'), '2월 첫째주');
+  assert.deepEqual(L.weekOfMonth('2026-12-02'), { month: 12, n: 1 });
+  // 어느 날이든 1~5째(여섯째는 없다)이고, 한 주 안에서는 모두 같다
+  for (let ymd = '2020-01-01'; ymd < '2032-01-01'; ymd = L.addDays(ymd, 1)) {
+    const x = L.weekOfMonth(ymd);
+    assert.ok(x.n >= 1 && x.n <= 5, ymd);
+    assert.deepEqual(x, L.weekOfMonth(L.weekRange(ymd).start), ymd);
+  }
+});
+
+test('dueTodayCount: 기한이 오늘이거나 지난, 안 끝난 할 일만', () => {
+  const data = {
+    일정: [ev('e1', '성탄 합창', '2026-12-20'), ev('e2', '지운 행사', '2026-12-20', { 지움: '1' })],
+    항목: [
+      todo('t1', '오늘', '2026-12-02'),
+      todo('t2', '지남', '2026-11-20', { 일정id: 'e1' }),
+      todo('t3', '내일', '2026-12-03'),
+      todo('t4', '기한 없음', ''),
+      todo('t5', '끝냄', '2026-12-01', { 끝냄: '2026-12-02' }),
+      todo('t6', '지움', '2026-12-01', { 지움: '1' }),
+      todo('t7', '딸린 일정이 지워짐', '2026-12-01', { 일정id: 'e2' }),
+      todo('c1', '체크 줄', '2026-12-01', { 부모id: 't3' }),
+    ],
+  };
+  assert.equal(L.dueTodayCount(data, '2026-12-02'), 2);
+  assert.equal(L.dueTodayCount(data, '2026-12-03'), 3);
+  assert.equal(L.dueTodayCount({ 일정: [], 항목: [] }, '2026-12-02'), 0);
+});
+
 test('homeSections: 오늘 끝낸 줄은 남되 남은 일 수에서 빠진다', () => {
   const data = { 일정: [], 항목: [todo('t1', '가', '2026-12-02'), todo('t2', '나', '2026-12-03', { 끝냄: '2026-12-01' })] };
   const h = L.homeSections(data, '2026-12-01');
@@ -389,7 +430,7 @@ test('notices: 내 것은 빼고, 마지막으로 연 때 뒤만 읽지 않음',
   const n = L.notices(data, logs, 'me', T('09:30:00'), '2026-12-01');
   assert.deepEqual(n.list.map(x => [x.text, x.unread]), [
     ['바다 님이 "수련회 답사 날짜 확정" 기한을 12월 3일로 바꿨어요', true],
-    ['노을 님이 "장소 후보 정리"를 끝냈어요', true],
+    ['노을 님이 "장소 후보 정리"를 완료했어요', true],
     ['목사님이 성탄 합창에 할 일 "반주자 부탁"을 더했어요', false],
   ]);
   assert.deepEqual(n.unread, { change: 2, dday: 0 });
@@ -461,7 +502,7 @@ test('notices: 회의록 더함·고침·지움, 회의와 회의록을 함께 �
   assert.deepEqual(L.notices(data, logs, 'me', '', '2026-12-01').list.map(x => x.text), [
     '목사님이 "리더회의" 날짜를 11월 22일로 바꿨어요',
     '목사님이 11월 22일 리더회의 회의록을 지웠어요',
-    '노을 님이 11월 29일 신리더회의 회의록을 고쳤어요',
+    '노을 님이 11월 29일 신리더회의 회의록을 수정했어요',
     '바다 님이 11월 29일 신리더회의 회의록을 올렸어요',
   ]);
 });
@@ -475,9 +516,9 @@ test('notices: 지워진 줄은 기록의 이름으로, 일정 고침·지움', 
     log(T('13:00:00'), 'zz', '끝냄', '항목', 'gone000003', '답사'),
   ];
   assert.deepEqual(L.notices(data, logs, 'me', '', '2026-12-01').list.map(x => x.text), [
-    '누군가가 "답사"를 끝냈어요',
+    '누군가가 "답사"를 완료했어요',
     '바다 님이 일정 "성탄 합창"을 지웠어요',
-    '바다 님이 행사 "연말 시상식"을 고쳤어요',
+    '바다 님이 행사 "연말 시상식"을 수정했어요',
     '바다 님이 "시상식 상품 사기"를 지웠어요',
   ]);
 });

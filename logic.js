@@ -50,6 +50,18 @@ function weekRange(today) {
   return { start, end: addDays(start, 6) };
 }
 
+// 몇째 주: 주(월~일)는 목요일이 든 달에 센다. 그 달의 첫 목요일이 든 주가 첫째 주. 늘 1~5째다.
+function weekOfMonth(ymd) {
+  const thu = addDays(ymd, 3 - (weekdayOf(ymd) + 6) % 7);
+  return { month: Number(thu.slice(5, 7)), n: Math.ceil(Number(thu.slice(8)) / 7) };
+}
+
+// '12월 첫째주'
+function weekLabel(ymd) {
+  const w = weekOfMonth(ymd);
+  return w.month + '월 ' + ['첫째', '둘째', '셋째', '넷째', '다섯째'][w.n - 1] + '주';
+}
+
 // 임기 해: 12월부터 이듬해 11월까지(설계서 5절). year는 시작하는 해.
 function termOf(ymd) {
   const [y, m] = ymd.split('-').map(Number);
@@ -164,6 +176,11 @@ function homeSections(data, today) {
     left: list.filter(x => !x.row.끝냄).length,
     meeting: mt ? { row: mt, issues: issuesOf(d, mt.id) } : null,
   };
+}
+
+// 홈 부제 '오늘 할 일 n개'의 n: 안 끝난 할 일 가운데 기한이 오늘이거나 지난 것(체크리스트 줄·지운 것 제외).
+function dueTodayCount(data, today) {
+  return alive(data).항목.filter(r => isTodo(r) && !r.끝냄 && r.기한 && r.기한 <= today).length;
 }
 
 // 행사 탭: 임기 해(year = 시작하는 해)의 예정 또는 종료 행사 { row, days }.
@@ -395,7 +412,7 @@ function notices(data, logs, me, seenAt, today) {
   }
 
   // 고침·끝냄·지움은 줄마다 하나.
-  const verb = { 고침: '고쳤어요', 끝냄: '끝냈어요', 지움: '지웠어요' };
+  const verb = { 고침: '수정했어요', 끝냄: '완료했어요', 지움: '지웠어요' };
   for (const l of rows.filter(r => verb[r.무엇])) {
     const who = subj(l.누가);
     const changed = (l.바뀐칸 || '').split(',').map(s => s.trim());
@@ -516,9 +533,9 @@ function verseOf(data, today) {
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
-    todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, termOf,
+    todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, weekOfMonth, weekLabel, termOf,
     fmtMD, fmtDay, fmtRange, fmtSpan, fmtLong, fmtTime, dueLabel,
-    alive, homeSections, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
+    alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
   };

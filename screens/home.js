@@ -1,5 +1,5 @@
 'use strict';
-// 홈(설계서 7절 ③, 시안 M-home). 위에서부터: 말씀 줄·종·프로필(P4) → 날짜·"이번 주"·"남은 일 n개"
+// 홈(설계서 7절 ③, 시안 M-home). 위에서부터: 말씀 줄·종·프로필(P4) → "12월 첫째주"·날짜·"오늘 할 일 n개"
 // → 예정된 행사 카드(옆으로 넘김, 가장 가까운 것은 틴트 유리) → 할 일 → 다음 회의 카드.
 // 행사 카드를 누르면 아래 판(#h-sheet)이 올라온다. 세 묶음은 logic.js의 homeSections가 고른다.
 // 넓은 화면에서는 같은 판이 오른쪽에서 밀려 나오거나(640~900) 오른쪽 상세 창에 뜬다(900 위, Ui.detail).
@@ -15,7 +15,8 @@
   let evId = '';  // 판에 띄운 행사 id. 닫혀 있으면 빈칸
   let today = todayYmd();
 
-  $('h-day').textContent = fmtLong(today, today); // 받는 동안에도 날짜는 보인다
+  $('h-day').textContent = weekLabel(today); // 받는 동안에도 날짜는 보인다
+  $('h-ttl').textContent = fmtLong(today, today);
   verse.addEventListener('click', () => verse.setAttribute('aria-expanded', verse.getAttribute('aria-expanded') !== 'true'));
 
   // 같은 글이면 건드리지 않는다
@@ -184,8 +185,11 @@
       }
 
       const s = homeSections(d.tabs, today);
-      put($('h-day'), fmtLong(today, today));
-      put($('h-n'), String(s.left));
+      put($('h-day'), weekLabel(today));
+      put($('h-ttl'), fmtLong(today, today));
+      const nd = dueTodayCount(d.tabs, today); // 끝냄을 누르면 Api.save가 곧바로 render를 불러 숫자가 바뀐다
+      put($('h-n'), nd ? String(nd) : '없음');
+      $('h-u').hidden = !nd;
 
       s.events.forEach((x, i) => { x.hot = i === 0; });
       sync(cards, s.events, makeCard, fillCard, n => n.remove());
