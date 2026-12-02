@@ -327,8 +327,16 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     Api.onAuth = () => go('enter', { note: '다시 들어와 주세요. 비밀번호가 바뀌었거나 프로필이 지워졌어요.' }, true);
     if (!history.state) history.replaceState({ screen: 'home', params: null }, '');
     show(history.state);
-    Api.start(); // 받아 둔 자료로 먼저 그리고, 새 자료를 받아 바꾼다
+    pull(Api.start()); // 받아 둔 자료로 먼저 그리고, 새 자료를 받아 바꾼다
   });
+  // 탭 화면에서 새 자료를 못 받았으면 알린다(설계서 7절 ⑬). 받아 둔 자료가 있으면 그것으로 그려져 있다.
+  function pull(p) {
+    Promise.resolve(p).then(r => {
+      if (!r || r.error !== 'net' || !TABS.includes(cur)) return;
+      if (Api.data) toast('연결이 끊겼어요. 지난번에 받은 내용이에요.', null, null, 6000);
+      else toast('연결이 끊겼어요. 인터넷을 확인하고 다시 눌러 주세요.', '다시 하기', () => pull(Api.refresh()), 0);
+    });
+  }
 
   return {
     screen, go, render, current: () => cur,
