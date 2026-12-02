@@ -6,8 +6,9 @@
 // Api.save·saveLater는 곧바로 render를 부른다. 줄을 통째로 다시 만들면 체크가 차오르는 모습과
 // 지운 줄이 접히는 모습(.gone)이 끊기므로, sync가 id로 있는 요소를 찾아 고쳐 쓴다.
 // 종(.bell-b)과 프로필 동그라미(.me-b)를 누르면 열리는 창은 screens/notice.js · profile.js가 맡는다.
+// 다른 화면(빠른 찾기)은 Home.event(id)로 행사 판을 띄운다.
 
-(() => {
+const Home = (() => {
   const $ = id => document.getElementById(id);
   const main = document.querySelector('[data-screen="home"]');
   const verse = $('h-verse'), cards = $('h-cards'), todos = $('h-todos'), sheet = $('h-sheet'), sList = $('hs-list');
@@ -123,9 +124,11 @@
     const a = alive(d.tabs), ev = a.일정.find(r => r.id === evId);
     if (!ev) { Ui.close(sheet); return; } // 다른 분이 지웠다
     const n = diffDays(today, ev.날짜), list = a.항목.filter(r => isTodo(r) && r.일정id === ev.id).sort(byDue);
+    const gone = diffDays(endOf(ev), today); // 끝난 지 며칠(찾기에서 지난 행사를 띄울 때)
     const done = list.filter(r => r.끝냄).length, bar = $('hs-bar');
-    put($('hs-n'), n > 0 ? String(n) : '오늘');
-    $('hs-u').hidden = n <= 0;
+    put($('hs-n'), n > 0 ? String(n) : gone > 0 ? String(gone) : '오늘');
+    put($('hs-u'), gone > 0 ? '일 지남' : '일 남음');
+    $('hs-u').hidden = n <= 0 && gone <= 0;
     put($('hs-t'), ev.이름);
     put($('hs-d'), ev.끝날 && ev.끝날 !== ev.날짜 ? fmtRange(ev.날짜, ev.끝날) : fmtLong(ev.날짜, today));
     put($('hs-dc'), String(done));
@@ -161,6 +164,13 @@
     paneLabel();
   });
   $('hs-x').addEventListener('click', () => Ui.close(sheet));
+  // 다른 화면에서 행사 판을 띄운다(카드를 누른 것과 같다). 행사 상세(P11)가 생기면 찾기는 그리로 간다
+  function event(id) {
+    if (Ui.current() !== 'home') Ui.go('home');
+    openSheet(id);
+    Ui.paneShut(false);
+    paneLabel();
+  }
   $('hs-all').addEventListener('click', () => { /* 행사 상세는 P11 */ });
   $('h-meet-b').addEventListener('click', () => { /* 회의 상세는 P14 */ });
 
@@ -215,4 +225,5 @@
       paneLabel();
     },
   });
+  return { event };
 })();

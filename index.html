@@ -32,7 +32,7 @@
     <!-- 홈(screens/home.js). 처음 받을 때(.wait)는 빈 유리 자리(.sk)만 옅게 깜박인다 -->
     <main class="scrl wait" data-screen="home" hidden>
       <header class="hd">
-        <!-- 맨 위 첫 줄: 오늘의 말씀 한 줄(누르면 펼침) + 오른쪽 종·프로필(.bell-b · .me-b, 여는 창은 screens/notice.js · profile.js). 말씀이 없으면 말씀 단추만 숨는다 -->
+        <!-- 맨 위 첫 줄: 오늘의 말씀 한 줄(누르면 펼침) + 오른쪽 종·찾기·프로필(.bell-b · .find-b · .me-b, 여는 창은 screens/notice.js · find.js · profile.js). 말씀이 없으면 말씀 단추만 숨는다 -->
         <div class="vrow">
           <button type="button" id="h-verse" class="vbtn" aria-expanded="false" hidden>
             <span class="vt"><span class="tx" id="h-vt"></span><span class="rf" id="h-vr"></span></span>
@@ -42,6 +42,7 @@
             <!-- 상세 창 접기·펴기: 640 위에서만 보인다(넓은 화면, ui.js detail) -->
             <button type="button" id="h-pane" class="press bev pane-b" aria-label="상세 창 숨기기" aria-pressed="true" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/></svg></button>
             <button type="button" id="h-bell" class="press bev bell-b" aria-label="알림" aria-haspopup="dialog" aria-expanded="false"><svg class="bell-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="rdot" aria-hidden="true"></span></button>
+            <button type="button" class="press bev find-b" aria-label="찾기" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
             <button type="button" id="h-me-b" class="press bev me-b" aria-label="프로필" aria-haspopup="dialog" aria-expanded="false"><span id="h-me" class="cv s34" aria-hidden="true"></span></button>
           </div>
         </div>
@@ -335,6 +336,20 @@
     <p id="nt-none" class="empty" hidden>새 알림이 없어요</p>
     <ul id="nt-list" class="nt-list"></ul>
   </section>
+  <!-- 빠른 찾기(screens/find.js). 찾기 단추(.find-b) 아래로 떨어지는 같은 유리 창. 글 칸 · 종류 칩(결과에 있는 종류만) · 날짜순 결과 -->
+  <section id="fd" class="notif fd" role="dialog" aria-modal="true" aria-label="찾기" tabindex="-1">
+    <div class="fd-hd">
+      <div class="fd-f">
+        <label for="fd-in" class="sr">찾기</label>
+        <input id="fd-in" class="in fd-in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="행사, 할 일, 회의록 찾기" data-first>
+        <button type="button" id="fd-x" class="ib fd-x" aria-label="지우기" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
+      <button type="button" id="fd-c" class="nt-all fd-c">닫기</button>
+    </div>
+    <div id="fd-k" class="fd-k" role="group" aria-label="종류" hidden></div>
+    <p id="fd-live" class="sr" role="status" aria-live="polite"></p>
+    <div id="fd-b" class="fd-b"><p id="fd-msg" class="empty"></p><ul id="fd-list" class="fd-l"></ul></div>
+  </section>
   <section id="pf" class="notif pfp" role="dialog" aria-modal="true" aria-label="프로필" tabindex="-1">
     <div id="pf-menu">
       <div class="pf-me"><span id="pf-cv" class="cv s52" aria-hidden="true"></span><span class="pf-id"><span id="pf-nm" class="pf-nm"></span><span class="pf-sub">이 기기에서 쓰는 프로필</span></span></div>
@@ -367,5 +382,6 @@
 <script src="screens/notice.js?v=2612021828"></script>
 <script src="screens/profile.js?v=2612021828"></script>
 <script src="screens/edit.js?v=2612021828"></script>
+<script src="screens/find.js?v=2612021828"></script>
 </body>
 </html>

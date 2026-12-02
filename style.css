@@ -1,7 +1,7 @@
 /* 청년부 달력: 공통 값과 앱 틀 (P1).
    값의 출처는 시안 M-home(5안 우윳빛 유리 + 2026-12-02 리뷰 반영)과 설계서 8절이다.
    시안에 층층이 쌓인 규칙(G → 5안 → M → 리뷰)을 마지막에 이기는 값만 남겨 옮겼다. 값은 바꾸지 않는다.
-   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑥-7 알림 창·프로필 창 ⑥-8 추가·수정 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
+   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑥-7 알림 창·프로필 창 ⑥-8 추가·수정 ⑥-9 빠른 찾기 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
    새 부품의 규칙은 ⑦ 앞에 넣고, ⑦의 세 묶음에는 줄만 더한다. 투명도 줄이기가 파일 맨 뒤여야
    대비 높이기와 함께 켜도 흰 불투명 면이 이긴다. */
 
@@ -748,6 +748,37 @@ html,body{overscroll-behavior:none}
 .ad-top{padding-top:12px}
 .ad-body{padding-bottom:32px}
 .tst{bottom:16px}
+}
+
+/* ⑥-9 빠른 찾기 (사용자 2026-12-02). 알림 창과 같은 떠 있는 유리(.notif, 같은 자리 셈·움직임·덮개)에 글 칸 · 종류 칩 · 결과 줄.
+   폰은 좌우 12를 띄우고 위에서 내려오는 판, 640 위는 폭 480(추가·수정 창과 같은 폭). 칸은 추가·수정의 .in, 칩은 .pill(고르면 틴트),
+   줄은 프로필 창의 .prow, 종류 꼬리표는 넓은 화면 할 일 줄의 행사 꼬리표(.todos .front .st)와 같은 값.
+   창 안 판(글 칸·줄)은 창 가장자리에서 --pad-pop 안쪽이라 둥글기 --r-in-pop. 위(글 칸·칩)는 서 있고 결과만 스크롤한다.
+   키보드가 올라오면 find.js가 max-height를 보이는 높이에 맞춘다 */
+.fd{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100% - var(--top,66px) - 24px)}
+.fd-hd{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:var(--pad-pop) var(--pad-pop) 0}
+.fd-f{position:relative;flex:1 1 auto;min-width:0}
+.fd-in{border-radius:var(--r-in-pop);padding-right:48px}
+.fd-in::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.fd-x{position:absolute;top:4px;right:4px}
+.fd-c{flex:0 0 auto;padding:0 10px}
+/* 칩 그림자가 잘리지 않게 아래 안쪽 여백을 두고 바깥 여백으로 당긴다(행사 카드 줄 .cards와 같은 방법) */
+.fd-k{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:12px var(--pad-pop) 28px;margin-bottom:-16px}
+.fd-k::-webkit-scrollbar{display:none}
+.fd-k .pill{flex:0 0 auto;border:0;white-space:nowrap}
+.fd-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.fd-b::-webkit-scrollbar{display:none}
+.fd-l{list-style:none;margin:0;padding:0 var(--pad-pop) var(--pad-pop)}
+.fd-l .sh{margin:0;padding:16px 10px 6px}
+.fd-r{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;min-height:60px;padding:10px}
+.fd-a{display:flex;align-items:center;gap:8px;min-width:0}
+.fd-tag{flex:0 0 auto;padding:3px 9px;border-radius:8px;background:var(--soft);box-shadow:var(--soft-sh);font-size:13px;color:var(--ink2)}
+.fd-r .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:550;letter-spacing:-0.01em}
+.fd-r b{font-weight:750;color:var(--ink)}
+.fd-s,.fd-n{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--ink2)}
+.fd-r .due{grid-area:1/2/3/3;font-size:13px}
+@media (min-width:640px){
+.fd{width:480px}
 }
 
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */

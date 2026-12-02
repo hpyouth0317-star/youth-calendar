@@ -31,6 +31,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   function show(st) {
     const want = st && st.screen;
     const name = !Api.device() ? 'enter' : want && want !== 'enter' && el(want) ? want : 'home';
+    layer = null; // 화면이 바뀌며 닫히는 창은 쌓아 둔 기록 칸을 걷지 않는다(옮긴 기록을 되돌리지 않게)
     while (opened.length) close(opened[opened.length - 1]);
     undetail();
     shut(openRow);
@@ -54,7 +55,22 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     history[replace ? 'replaceState' : 'pushState'](st, '');
     show(st);
   }
-  addEventListener('popstate', e => { Api.flush(); show(e.state); });
+  // 뒤로 가기로 닫는 창(빠른 찾기). stack(닫기)이 기록 한 칸을 쌓고, 뒤로 가기를 누르면 화면은 그대로 두고 닫기만 부른다.
+  // 다른 길(Esc·닫기·결과 누름)로 닫으면 unstack(그다음 할 일)이 그 칸을 걷고, 걷힌 뒤에 할 일을 부른다(이어서 go를 불러도 기록이 꼬이지 않게).
+  let layer = null, eat = null;
+  addEventListener('popstate', e => {
+    if (eat) { const f = eat; eat = null; return f(); }
+    if (layer) { const f = layer; layer = null; return f(); }
+    Api.flush();
+    show(e.state);
+  });
+  function stack(close) { history.pushState(history.state, ''); layer = close; }
+  function unstack(then) {
+    if (!layer) return then && then();
+    layer = null;
+    eat = then || (() => {});
+    history.back();
+  }
 
   // 자료가 바뀔 때: 지금 화면을 그리고, 어느 화면에서나 따라 바뀌어야 하는 것(종의 붉은 점 등, watch로 건다)도 고친다.
   const watchers = [];
@@ -398,7 +414,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   return {
     screen, go, render, current: () => cur, watch: f => watchers.push(f),
     buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, seg, face, animals,
-    detail, paneShut, wide: () => mqWide.matches,
+    detail, paneShut, wide: () => mqWide.matches, stack, unstack,
   };
 })();
 

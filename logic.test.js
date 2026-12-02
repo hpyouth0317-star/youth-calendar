@@ -720,3 +720,66 @@ test('linkOptions: 예정된 행사·회의 가까운 순, 날짜 미정 회의�
   assert.deepEqual(L.linkOptions(data, T, 'e3').map(x => x.id), ['e3', 'e4', 'e2', 'm1', 'e1', 'm2']);
   assert.deepEqual(L.linkOptions(data, T, 'e5').map(x => x.id).includes('e5'), false); // 지운 일정은 넣지 않는다
 });
+
+// ── L8. 빠른 찾기 ──
+
+test('searchAll: 띄어쓰기·대소문자 무시, 딸린 것 함께, 지운 것 빠짐, 완료·지난 것 포함, 날짜순', () => {
+  const T = '2026-12-02';
+  const s = (id, 종류, 이름, 날짜, x = {}) => Object.assign({ id, 종류, 이름, 날짜, 끝날: '', 시간: '', 장소: '', 지움: '' }, x);
+  const it = (id, 종류, 내용, 일정id, 기한, x = {}) => Object.assign({ id, 종류, 내용, 일정id, 부모id: '', 기한, 맡은이: '', 끝냄: '', 메모: '', 지움: '' }, x);
+  const data = {
+    일정: [s('e1', '행사', '겨울 수련회', '2027-01-15', { 끝날: '2027-01-17' }), s('e0', '행사', '2025 겨울 수련회', '2025-01-10'),
+      s('e2', '행사', '성탄 예배', '2026-12-25'), s('m1', '회의', '리더회의', '2026-11-29'), s('m2', '회의', '새가족 모임', ''),
+      s('e9', '행사', '지운 겨울 수련회', '2027-01-01', { 지움: 'x' })],
+    항목: [it('t1', '할일', '답사 날짜 확정', 'e1', '2026-12-10'), it('t2', '할일', '버스 예약', 'e1', '2026-11-20', { 끝냄: '2026-11-19' }),
+      it('t3', '할일', '현수막', 'e1', ''), it('c1', '할일', '시안 고르기', '', '', { 부모id: 't3', 끝냄: '2026-11-30' }),
+      it('t4', '할일', '작년 정산', 'e0', '2025-01-20'), it('t5', '할일', 'BBQ 고기 사기', '', ''),
+      it('i1', '사안', '수련회 장소', 'm1', ''), it('t6', '할일', '지운 할 일', 'e1', '', { 지움: 'x' }), it('t9', '할일', '지운 행사의 일', 'e9', '')],
+    회의록: [{ 회의id: 'm1', 본문: '겨울수련회 장소를 정했다. 버스는 두 대.', 지움: '' }],
+  };
+  const keys = q => L.searchAll(data, q, T).map(x => x.key);
+  // 앞으로(늦은 날이 위: 행사 1/15 → 현수막 1/15 → 체크리스트 1/15 → 답사 12/10) → 지난(최근이 위) 묶음
+  assert.deepEqual(keys('겨울수련회'), ['e1', 't3', 'c1', 't1', 'mnm1', 't2', 't4', 'e0']);
+  assert.deepEqual(keys('  겨울 수련회 '), keys('겨울수련회'), '앞뒤·가운데 빈칸 무시');
+  assert.deepEqual(keys('bbq'), ['t5'], '대소문자 무시');
+  const r = L.searchAll(data, '겨울수련회', T);
+  assert.equal(r.find(x => x.key === 't2').status.text, '완료', '완료한 할 일도 나온다');
+  assert.equal(r.find(x => x.key === 'e0').status.text, '종료', '지난 행사도 나온다');
+  assert.equal(r.find(x => x.key === 't1').hit, false, '딸린 할 일은 글이 안 맞아도 나온다');
+  assert.equal(r.find(x => x.key === 'c1').kind, '할 일', '체크리스트 줄은 할 일로 묶는다');
+  assert.equal(r.find(x => x.key === 'c1').sub, '2027년 1월 15일 (금) · 현수막', '체크리스트 줄의 날짜는 그 할 일의 일정 날짜');
+  assert.ok(!keys('지운').length, '지운 일정·할 일과 지운 일정에 딸린 것은 빠진다');
+  assert.deepEqual(r.map(x => x.when), ['up', 'up', 'up', 'up', 'past', 'past', 'past', 'past']);
+  // 낱말 여럿은 모두 들어간 것(AND)
+  assert.deepEqual(keys('버스 대'), ['mnm1']);
+  assert.deepEqual(keys('버스 예약'), ['t2']);
+  // 날짜 찾기: 회의 11/29와 그 회의록·사안
+  assert.deepEqual(keys('11/29'), ['m1', 'mnm1', 'i1']);
+  assert.deepEqual(keys('수련회 12'), [], '글자 섞인 말은 숫자끼리 견주지 않는다');
+  // 날짜 없는 것은 맨 끝 묶음
+  const n = L.searchAll(data, '모임', T);
+  assert.deepEqual(n.map(x => [x.key, x.when]), [['m2', 'none']]);
+  const mix = L.searchAll(data, '예', T).map(x => x.when);
+  assert.deepEqual(mix, mix.slice().sort((a, b) => ['up', 'past', 'none'].indexOf(a) - ['up', 'past', 'none'].indexOf(b)));
+  assert.deepEqual(L.searchAll(data, '   ', T), [], '빈 말은 빈 목록');
+  // 진행 중인 여러 날 행사는 앞으로 묶음, "오늘"
+  const on = L.searchAll(data, '겨울 수련회', '2027-01-16').find(x => x.key === 'e1');
+  assert.deepEqual([on.when, on.status.text], ['up', '오늘']);
+});
+
+test('markParts · excerpt: 띄어쓰기 건너 굵게, 맞은 곳 토막', () => {
+  assert.deepEqual(L.markParts('2027 겨울 수련회', ['겨울수련회']), [{ t: '2027 ', b: false }, { t: '겨울 수련회', b: true }]);
+  assert.deepEqual(L.markParts('BBQ 고기', ['bbq']), [{ t: 'BBQ', b: true }, { t: ' 고기', b: false }]);
+  assert.deepEqual(L.markParts('아무것', ['없음']), [{ t: '아무것', b: false }]);
+  assert.equal(L.excerpt('가나다라마바사아자차카타파하 겨울수련회 장소', ['겨울수련회']), '…라마바사아자차카타파하 겨울수련회 장소');
+  assert.equal(L.excerpt('짧은\n글', ['없음']), '짧은 글');
+});
+
+test('kindCounts · pickKind: 있는 종류만 칩, 고른 종류가 사라지면 전체', () => {
+  const list = [{ kind: '행사' }, { kind: '할 일' }, { kind: '할 일' }, { kind: '회의록' }];
+  assert.deepEqual(L.kindCounts(list), [{ kind: '전체', n: 4 }, { kind: '행사', n: 1 }, { kind: '할 일', n: 2 }, { kind: '회의록', n: 1 }]);
+  assert.deepEqual(L.kindCounts([]), [{ kind: '전체', n: 0 }]);
+  assert.deepEqual(L.pickKind(list, '할 일'), { kind: '할 일', list: [list[1], list[2]] });
+  assert.deepEqual(L.pickKind(list, '전체'), { kind: '전체', list });
+  assert.deepEqual(L.pickKind(list, '사안'), { kind: '전체', list }, '결과에 없는 종류는 전체로');
+});

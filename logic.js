@@ -488,24 +488,33 @@ function minuteRows(d) {
     .sort((a, b) => byDate(b.mt, a.mt));
 }
 
-// 회의록 찾기(설계서 7절 ⑥). 제목·본문·날짜. 띄어쓰기와 대소문자는 가리지 않는다.
+// 찾는 말 맞추기(회의록 찾기 · 빠른 찾기가 함께 쓴다). 대소문자와 띄어쓰기는 가리지 않고, 낱말이 여럿이면 모두 들어 있어야 한다.
 // 날짜는 11/29, 11.29, 11월 29일, 1129, 261129, 2026-11-29를 모두 같은 날로 읽는다.
-function searchMinutes(data, q) {
-  const rows = minuteRows(alive(data));
-  const qs = String(q || '').toLowerCase().replace(/\s+/g, '');
-  if (!qs) return rows;
-  // 숫자와 날짜 글자만으로 된 말일 때만 숫자끼리 견준다. '수련회 12'가 12월 회의록을 다 부르지 않게.
+// 숫자와 날짜 글자만으로 된 말일 때만 숫자끼리 견준다. '수련회 12'가 12월 것을 다 부르지 않게. 빈 말이면 null.
+const squash = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+function dayWords(ymd) {
+  if (!ymd) return { words: '', keys: [] };
+  const [y, m, dd] = ymd.split('-'), mn = Number(m), dn = Number(dd);
+  return { words: y + '년' + mn + '월' + dn + '일|' + mn + '/' + dn + '|' + mn + '.' + dn + '|' + ymd, keys: [y + m + dd, y.slice(2) + m + dd, m + dd, String(mn) + dn] };
+}
+function matcher(q) {
+  const qs = squash(q);
+  if (!qs) return null;
   const qd = /^[\d./\-년월일]+$/.test(qs) ? qs.replace(/\D/g, '') : '';
-  return rows.filter(({ row, mt }) => {
-    let words = '', keys = [];
-    if (mt.날짜) {
-      const [y, m, dd] = mt.날짜.split('-'), mn = Number(m), dn = Number(dd);
-      words = y + '년' + mn + '월' + dn + '일|' + mn + '/' + dn + '|' + mn + '.' + dn + '|' + mt.날짜;
-      keys = [y + m + dd, y.slice(2) + m + dd, m + dd, String(mn) + dn];
-    }
-    const hay = (mt.이름 + '|' + row.본문 + '|' + words).toLowerCase().replace(/\s+/g, '');
-    return hay.includes(qs) || (qd.length >= 2 && keys.some(k => k.includes(qd)));
-  });
+  const words = qd ? [qs] : String(q).toLowerCase().trim().split(/\s+/);
+  return {
+    words,
+    test(text, ymd) {
+      const w = dayWords(ymd), hay = squash(text + '|' + w.words);
+      return qd ? hay.includes(qs) || (qd.length >= 2 && w.keys.some(k => k.includes(qd))) : words.every(x => hay.includes(x));
+    },
+  };
+}
+
+// 회의록 찾기(설계서 7절 ⑥). 제목·본문·날짜. 맞추기는 matcher.
+function searchMinutes(data, q) {
+  const rows = minuteRows(alive(data)), m = matcher(q);
+  return m ? rows.filter(({ row, mt }) => m.test(mt.이름 + '|' + row.본문, mt.날짜)) : rows;
 }
 
 // 행사 상세의 관련 회의록: 본문에 행사 이름이 나오는 회의록(설계서 18절 짐작 2).
@@ -596,6 +605,106 @@ function linkOptions(data, today, keepId) {
     .map(r => ({ id: r.id, label: r.종류 === '회의' && r.날짜 ? r.이름 + ' ' + fmtMD(r.날짜) : r.이름 }));
 }
 
+// ── L8. 빠른 찾기 (사용자 2026-12-02) ─────────────────
+
+// text에서 words가 나온 자리들 [[시작, 끝)…]. 띄어쓰기를 건너뛰고 견주므로 '겨울수련회'가 '겨울 수련회' 전체를 덮는다.
+function hitSpans(text, words) {
+  const s = String(text || ''), idx = [];
+  let flat = '';
+  for (let i = 0; i < s.length; i++) if (!/\s/.test(s[i])) { flat += s[i].toLowerCase(); idx.push(i); }
+  const out = [];
+  for (const w of words) for (let at = w ? flat.indexOf(w) : -1; at >= 0; at = flat.indexOf(w, at + 1)) out.push([idx[at], idx[at + w.length - 1] + 1]);
+  out.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of out) { const z = merged[merged.length - 1]; if (z && r[0] <= z[1]) z[1] = Math.max(z[1], r[1]); else merged.push(r); }
+  return merged;
+}
+
+// 굵게 칠할 조각: [{ t: 글, b: 맞은 곳인가 }]. 화면은 조각마다 textContent로만 넣는다.
+function markParts(text, words) {
+  const s = String(text || ''), parts = [];
+  let at = 0;
+  for (const [a, b] of hitSpans(s, words)) {
+    if (a > at) parts.push({ t: s.slice(at, a), b: false });
+    parts.push({ t: s.slice(a, b), b: true });
+    at = b;
+  }
+  if (at < s.length) parts.push({ t: s.slice(at), b: false });
+  return parts;
+}
+
+// 긴 글(회의록 본문·메모·장소)에서 처음 맞은 곳 조금 앞부터 한 줄. 맞은 곳이 없으면 앞머리.
+function excerpt(text, words) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim(), h = hitSpans(t, words)[0];
+  const at = h ? Math.max(0, h[0] - 12) : 0;
+  return (at ? '…' : '') + t.slice(at, at + 80);
+}
+
+// 빠른 찾기. 일정(행사·회의: 이름·장소) · 항목(할 일·사안·체크리스트 줄: 내용·메모) · 회의록(회의 이름·본문)을 한 목록으로.
+// 지운 것만 빼고 완료·지난 것도 모두 싣는다. 맞추기는 matcher(회의록 찾기와 같다), 날짜 꼴은 저마다의 기준 날짜로 견준다.
+// 일정이 맞으면 거기 딸린 할 일(과 그 체크리스트 줄)·사안·회의록도 글이 안 맞아도 함께 나온다(hit 거짓).
+// 기준 날짜: 일정은 날짜(여러 날 행사는 시작일), 할 일은 기한 → 없으면 딸린 일정 날짜, 체크리스트 줄은 그 할 일의 것, 사안·회의록은 회의 날짜.
+// 차례: 오늘·앞으로(up) → 지난(past) → 날짜 없음(none). 묶음 안은 늘 늦은 날이 위(한 방향으로 주르륵),
+// 같은 날은 일정 → 회의록 → 할 일 → 사안. 여러 날 행사는 끝날까지 up에 남는다.
+// 한 줄: { key, kind, row, title, tp, sub, np, status: { text, tone }, done, ev, parent, hit, date, when }
+//   kind '행사'·'회의'·'할 일'·'사안'·'회의록'(체크리스트 줄은 '할 일', parent가 그 할 일). tp·np는 제목·토막의 markParts.
+function searchAll(data, q, today) {
+  const m = matcher(q);
+  if (!m) return [];
+  const d = alive(data), out = [], hitEv = new Set();
+  const evOf = id => d.일정.find(r => r.id === id) || null;
+  const items = new Map(d.항목.map(r => [r.id, r]));
+  const year = today.slice(0, 4);
+  const day = ymd => ymd ? (ymd.slice(0, 4) !== year ? Number(ymd.slice(0, 4)) + '년 ' : '') + fmtDay(ymd) : '';
+  const soon = s => s.tone === 'far' ? { text: '예정', tone: 'far' } : s; // 먼 날짜는 둘째 줄에 이미 있다
+  function put(x) {
+    const titleHit = m.test(x.title, x.date);
+    const note = x.extra && (x.kind === '회의록' || (x.hit && !titleHit)) ? excerpt(x.extra, m.words) : '';
+    out.push(Object.assign(x, {
+      tp: markParts(x.title, m.words),
+      np: note ? markParts(note, m.words) : [],
+      sub: [day(x.date), x.ctx].filter(Boolean).join(' · '),
+      when: !x.date ? 'none' : (x.end || x.date) >= today ? 'up' : 'past',
+    }));
+  }
+  for (const r of d.일정) {
+    if (!m.test(r.이름 + '|' + r.장소, r.날짜)) continue;
+    hitEv.add(r.id);
+    const status = !r.날짜 ? { text: '날짜 미정', tone: 'none' } : endOf(r) < today ? { text: '종료', tone: 'done' }
+      : r.날짜 <= today ? { text: '오늘', tone: 'today' } : soon(dueLabel(r.날짜, today));
+    put({ key: r.id, kind: r.종류, row: r, title: r.이름, extra: r.장소, date: r.날짜, end: endOf(r), ev: null, parent: null, ctx: '', hit: true, done: false, status });
+  }
+  for (const r of d.항목) {
+    const parent = r.부모id ? items.get(r.부모id) : null, ev = evOf((parent || r).일정id);
+    const date = r.기한 || (parent && parent.기한) || (ev && ev.날짜) || '';
+    const hit = m.test(r.내용 + '|' + r.메모, date);
+    if (!hit && !(ev && hitEv.has(ev.id))) continue;
+    const issue = r.종류 === '사안';
+    const status = issue ? { text: '', tone: '' } : parent ? (r.끝냄 ? dueLabel('', today, true) : { text: '', tone: '' })
+      : soon(dueLabel(r.기한, today, r.끝냄));
+    put({ key: r.id, kind: issue ? '사안' : '할 일', row: r, title: r.내용, extra: r.메모, date, ev, parent, ctx: parent ? parent.내용 : ev ? ev.이름 : '', hit, done: !issue && !!r.끝냄, status });
+  }
+  for (const r of d.회의록) {
+    const mt = evOf(r.회의id), hit = m.test(mt.이름 + '|' + r.본문, mt.날짜);
+    if (!hit && !hitEv.has(mt.id)) continue;
+    put({ key: 'mn' + mt.id, kind: '회의록', row: r, title: mt.이름, extra: r.본문, date: mt.날짜, ev: mt, parent: null, ctx: '', hit, done: false, status: { text: '', tone: '' } });
+  }
+  const W = { up: 0, past: 1, none: 2 }, R = { 행사: 0, 회의: 0, 회의록: 1, '할 일': 2, 사안: 3 };
+  return out.sort((a, b) => W[a.when] - W[b.when] || b.date.localeCompare(a.date) || R[a.kind] - R[b.kind]);
+}
+
+// 찾기 결과의 종류 칩: 맨 앞 '전체', 그 뒤로 결과에 실제로 있는 종류만 정해진 차례로. [{ kind, n }]
+const FIND_KINDS = ['행사', '회의', '할 일', '사안', '회의록'];
+function kindCounts(list) {
+  return [{ kind: '전체', n: list.length }].concat(FIND_KINDS.map(kind => ({ kind, n: list.filter(x => x.kind === kind).length })).filter(c => c.n));
+}
+
+// 칩으로 거르기. 고른 종류가 결과에 없으면(찾는 말이 바뀌어 사라졌으면) '전체'로 돌아간다. { kind, list }
+function pickKind(list, kind) {
+  const k = list.some(x => x.kind === kind) ? kind : '전체';
+  return { kind: k, list: k === '전체' ? list : list.filter(x => x.kind === k) };
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -605,5 +714,6 @@ if (typeof module !== 'undefined') {
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
     addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
+    markParts, excerpt, searchAll, kindCounts, pickKind,
   };
 }
