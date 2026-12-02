@@ -592,6 +592,11 @@ html,body{overscroll-behavior:none}
 .prow:hover{background:var(--soft)}
 }
 
+/* 시작 화면 동안 넓은 화면의 오른쪽 상세 창(.hs, .home 밖에 있다)도 홈처럼 숨기고, 걷힐 때 홈과 같은 움직임으로 떠오른다.
+   왼쪽 메뉴·+ 단추는 .home 안이라 ⑥-4의 .home.pre가 이미 숨긴다. 시작 화면은 말씀만 보인다 */
+.home.pre~.hs.on{transform:scale(.985);opacity:0;visibility:hidden}
+.home.rise~.hs.on{transition:transform 1500ms var(--spring) 500ms,opacity 1100ms cubic-bezier(.4,0,.2,1) 500ms}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -622,7 +627,7 @@ html,body{overscroll-behavior:none}
 .pop{animation:fd 300ms ease}
 .pk.on .cv,.pk:active .cv,.ubtn:active{transform:none}
 .splash.out{transform:none;filter:none}
-.home.pre>:not(.sky){transform:none}
+.home.pre>:not(.sky),.home.pre~.hs.on{transform:none}
 .vbtn .chev{transition-duration:200ms}
 .scrl{transition:none}
 .card:hover:not(:active){transform:none}
