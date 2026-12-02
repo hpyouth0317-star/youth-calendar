@@ -75,9 +75,28 @@
       <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
     </main>
 
-    <main class="scrl" data-screen="events" hidden>
-      <header class="hd"><h1 class="ttl">행사</h1></header>
-      <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
+    <!-- 행사 탭(screens/events.js, 시안 M-events). 맨 윗줄 종·찾기·프로필 → 큰 제목과 해 단추 → [예정 | 종료] → 카드.
+         제목은 홈 큰 제목과 같은 자리·크기(설계서 7절 "탭 제목 자리 통일"), 나눔 단추는 홈 부제와 같은 높이에서 시작한다 -->
+    <main class="scrl wait" data-screen="events" hidden>
+      <header class="hd thd">
+        <div class="trow">
+          <div class="vact">
+            <button type="button" class="press bev bell-b" aria-label="알림" aria-haspopup="dialog" aria-expanded="false"><svg class="bell-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="rdot" aria-hidden="true"></span></button>
+            <button type="button" class="press bev find-b" aria-label="찾기" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+            <button type="button" class="press bev me-b" aria-label="프로필" aria-haspopup="dialog" aria-expanded="false"><span class="cv s34" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="ttr">
+          <h1 class="ttl">행사</h1>
+          <button type="button" id="ev-yr" class="yr press"><span id="ev-yl" class="swap" aria-live="polite"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-4-4M19 15H5l4 4"/></svg></button>
+        </div>
+        <div id="ev-seg" class="seg ev-seg" role="group" aria-label="행사 고르기"><span class="thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">예정</button><button type="button" aria-pressed="false">종료</button></div>
+      </header>
+      <section id="ev-box" class="sec swap" aria-label="예정된 행사">
+        <div class="sk ev-sk" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+        <ul id="ev-list" class="evs"></ul>
+        <div id="ev-none" class="gl panel" hidden><p class="empty"><span id="ev-nt"></span><small id="ev-ns">+ 로 행사를 더해 보세요</small></p></div>
+      </section>
     </main>
 
     <main class="scrl" data-screen="meetings" hidden>
@@ -385,5 +404,6 @@
 <script src="screens/profile.js?v=2612021855"></script>
 <script src="screens/edit.js?v=2612021855"></script>
 <script src="screens/find.js?v=2612021855"></script>
+<script src="screens/events.js?v=2612021855"></script>
 </body>
 </html>

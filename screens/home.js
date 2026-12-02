@@ -3,8 +3,7 @@
 // → 예정된 행사 카드(옆으로 넘김, 가장 가까운 것은 틴트 유리) → 할 일 → 다음 회의 카드.
 // 행사 카드를 누르면 아래 판(#h-sheet)이 올라온다. 세 묶음은 logic.js의 homeSections가 고른다.
 // 넓은 화면에서는 같은 판이 오른쪽에서 밀려 나오거나(640~900) 오른쪽 상세 창에 뜬다(900 위, Ui.detail).
-// Api.save·saveLater는 곧바로 render를 부른다. 줄을 통째로 다시 만들면 체크가 차오르는 모습과
-// 지운 줄이 접히는 모습(.gone)이 끊기므로, sync가 id로 있는 요소를 찾아 고쳐 쓴다.
+// Api.save·saveLater는 곧바로 render를 부른다. 목록은 Ui.sync가 id로 있는 요소를 찾아 고쳐 쓴다.
 // 종(.bell-b)과 프로필 동그라미(.me-b)를 누르면 열리는 창은 screens/notice.js · profile.js가 맡는다.
 // 다른 화면(빠른 찾기)은 Home.event(id)로 행사 판을 띄운다.
 
@@ -23,31 +22,7 @@ const Home = (() => {
   // 같은 글이면 건드리지 않는다
   const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 
-  // box의 자식을 list({ row }) 차례대로 맞춘다. 있는 요소(data-id)는 fill로 고쳐 쓰고, 없으면 make로 만든다.
-  // 목록에서 빠진 요소는 leave에 넘긴다. 접히는 중인 줄(.gone)은 자리 셈에서 건너뛴다.
-  function sync(box, list, make, fill, leave) {
-    const old = new Map(Array.from(box.children, n => [n.dataset.id, n]));
-    let prev = null;
-    for (const x of list) {
-      let n = old.get(x.row.id);
-      old.delete(x.row.id);
-      if (!n) { n = make(x); n.dataset.id = x.row.id; }
-      n.classList.remove('gone');
-      let at = prev ? prev.nextSibling : box.firstChild;
-      while (at && at !== n && at.classList.contains('gone')) at = at.nextSibling;
-      if (at !== n) box.insertBefore(n, at);
-      fill(n, x);
-      prev = n;
-    }
-    old.forEach(leave);
-  }
-
-  // 지운 줄은 접힌 뒤에 뺀다(되돌리면 sync가 .gone을 떼어 다시 펼친다)
-  function fold(n) {
-    if (n.classList.contains('gone')) return;
-    n.classList.add('gone');
-    setTimeout(() => { if (n.classList.contains('gone')) { n.remove(); Ui.render(); } }, 450);
-  }
+  const sync = Ui.sync, fold = Ui.fold;
 
   // 기한 표시. tone이 곧 클래스다(late는 앞에 느낌표 동그라미가 붙는다)
   function due(el, row) {
@@ -174,6 +149,17 @@ const Home = (() => {
   $('hs-all').addEventListener('click', () => { /* 행사 상세는 P11 */ });
   $('h-meet-b').addEventListener('click', () => { /* 회의 상세는 P14 */ });
 
+  // 프로필 동그라미: 탭 화면마다 맨 윗줄에 있다(.me-b). 어느 화면이 보이든 자료가 바뀌면 함께 고친다
+  Ui.watch(d => {
+    const p = d.tabs.프로필.find(r => r.id === d.me) || {};
+    if (me === p.이름 + '|' + p.사진) return;
+    me = p.이름 + '|' + p.사진;
+    for (const b of document.querySelectorAll('.me-b')) {
+      Ui.face(b.querySelector('.cv'), p.이름, p.사진);
+      b.setAttribute('aria-label', '프로필: ' + (p.이름 || '') + ', 설정 열기');
+    }
+  });
+
   Ui.screen('home', {
     fab() { Edit.open(); },
     render(d) {
@@ -186,14 +172,6 @@ const Home = (() => {
         $('h-vt').textContent = '“' + v.text + '”';
         $('h-vr').textContent = v.ref;
       }
-      // 프로필 동그라미
-      const p = d.tabs.프로필.find(r => r.id === d.me) || {};
-      if (me !== p.이름 + '|' + p.사진) {
-        me = p.이름 + '|' + p.사진;
-        Ui.face($('h-me'), p.이름, p.사진);
-        $('h-me-b').setAttribute('aria-label', '프로필: ' + (p.이름 || '') + ', 설정 열기');
-      }
-
       const s = homeSections(d.tabs, today);
       put($('h-day'), weekLabel(today));
       put($('h-ttl'), fmtLong(today, today));

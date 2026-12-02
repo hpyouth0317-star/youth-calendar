@@ -781,6 +781,54 @@ html,body{overscroll-behavior:none}
 .fd{width:480px}
 }
 
+/* ⑥-10 행사 탭 (P10). 출처는 M-events의 마지막에 이기는 값(인라인 style은 클래스로). 이름이 겹치는 것만 바꿨다:
+   종료 알약 .pill → .endp(.pill은 추가·수정의 44px 알약), 카드 머리 큰 숫자는 홈 카드와 같은 .num.
+   머리: 맨 윗줄(.trow, 종·찾기·프로필 44) 아래 36 = 홈의 말씀 줄 아래 16 + 윗글 한 줄(18) + 2와 같은 자리에 제목이 온다.
+   카드는 공용 밀기 줄(.sw · .front)에 .csw · .cfront를 덧입힌다: 앞면은 제자리, 단추가 오른쪽부터 덮는다 */
+.trow{display:flex;min-height:44px}
+.ttr{display:flex;align-items:center;gap:8px;height:calc(34px * 1.15);margin-top:36px}
+.yr{min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 4px;border:0;background:none;font:500 15px 'Pretendard',system-ui,sans-serif;color:var(--ink2);font-variant-numeric:tabular-nums;cursor:pointer}
+.yr .swap{display:inline-block}
+.ev-seg{margin-top:6px}
+.swap{transition:opacity 240ms ease,transform 420ms var(--spring)}
+.swap.out{opacity:0;transform:translateY(8px);transition:opacity 140ms ease,transform 140ms ease-in}
+.ev-sk .skel{height:152px;border-radius:var(--r-card)}
+.ev-sk .skel+.skel{margin-top:12px}
+.evs{list-style:none;margin:0;padding:0}
+#ev-none{border-radius:26px}
+.sw.csw{max-height:280px;border-radius:var(--r-card);box-shadow:var(--lift-sm);transition:max-height 420ms var(--spring),margin-top 420ms var(--spring),opacity 300ms ease}
+.sw.csw.gone{max-height:0;box-shadow:none}
+.csw:not(.gone)~.csw:not(.gone){margin-top:12px}
+.csw .cfront{display:block;padding:0;min-height:0;border-radius:var(--r-card);background:var(--glass);box-shadow:var(--glass-sh);transition:background 300ms ease,color 300ms ease}
+.csw .cfront.hot{background:var(--hot-bg);box-shadow:inset 0 0 0 1.5px var(--acc),var(--rim),var(--lift)}
+.ci{width:100%;display:flex;flex-direction:column;align-items:flex-start;padding:20px 20px 18px;border:0;border-radius:inherit;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform 420ms var(--spring)}
+.cfront:active .ci{transform:scale(.98);transition:transform 90ms ease-out}
+.cfront.drag .ci{transform:none}
+.ci .dd{display:flex;align-items:baseline;gap:4px}
+.ci .num{font-size:56px;font-weight:200;line-height:1;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}
+.ci .u{font-size:14px}
+.endp{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;background:var(--soft);box-shadow:var(--soft-sh);color:var(--ink);font-size:13px;font-weight:600}
+.ci .nm{margin-top:14px;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.ci .dt{margin-top:2px;font-size:15px}
+@media (min-width:640px){
+/* 넓은 화면: 머리는 홈과 같은 그리드. 홈의 말씀 줄 자리(44 + 16)를 비워 두고, 종·찾기·프로필은 홈처럼 오른쪽 칸(.vact, ⑥-6),
+   제목은 홈 큰 제목 자리(40px), 나눔 단추는 홈 부제 자리. 카드는 칸으로 */
+.thd::before{content:'';grid-area:1/1/2/3;height:44px;margin-bottom:16px}
+.trow{display:contents}
+.ttr{grid-area:3/1;height:calc(40px * 1.1);margin-top:20px}
+.ev-seg{grid-area:4/1;margin-top:8px;max-width:360px}
+.evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.csw:not(.gone)~.csw:not(.gone){margin-top:0}
+}
+@media (min-width:640px) and (hover:hover){
+.csw .cfront:hover{background:rgba(255,255,255,.7);transform:none}
+.csw .cfront.hot:hover{background:var(--hot-bg)}
+.csw .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
+.csw .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
+.csw .act.edit{background:var(--tint)}
+.evs>.csw:hover>.acts{clip-path:none !important}
+}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -834,6 +882,7 @@ html,body{overscroll-behavior:none}
 .wh{scroll-behavior:auto}
 .ls li{animation:fd 300ms ease both}
 .chip:active,.pill:active{transform:none}
+.swap,.swap.out,.cfront:active .ci{transform:none}
 }
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */
@@ -853,14 +902,16 @@ html,body{overscroll-behavior:none}
 .tabbar,.gb,.gb:hover,.bev{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
 .note,.field,.btn2,.pv-in{background:#FFFFFF}
 .card.hot{background:var(--tint-solid)}
-.todos .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
+.todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
+.csw .cfront.hot{background:var(--tint-solid)}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
 :root{--glass:#FFFFFF;--glass-strong:#FFFFFF;--row:#FFFFFF;--soft:#FFFFFF;--orb-bg:#FFFFFF;--blur:none;--sheet-solid:#FFFFFF;--toast:#14181F;--tint:var(--tint-solid);--grad:#DCE8FF;--field-line:#5C6470;--row-sh:inset 0 0 0 1px rgba(20,24,31,.08)}
 .tabbar,.gb,.gb:hover,.bev{background:#FFFFFF}
 .note,.field,.btn2,.pv-in{background:#FFFFFF}
 .card.hot{background:var(--tint-solid)}
-.todos .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
+.todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
+.csw .cfront.hot{background:var(--tint-solid)}
 }

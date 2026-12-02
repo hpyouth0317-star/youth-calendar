@@ -362,6 +362,33 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   document.addEventListener('pointercancel', up);
   document.addEventListener('click', e => { if (performance.now() < eatUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
 
+  // ── 목록 고쳐 쓰기 ── Api.save·saveLater는 곧바로 render를 부른다. 줄을 통째로 다시 만들면 체크가 차오르는 모습과
+  // 지운 줄이 접히는 모습(.gone)이 끊기므로, sync가 id로 있는 요소를 찾아 고쳐 쓴다.
+  // box의 자식을 list({ row }) 차례대로 맞춘다. 있는 요소(data-id)는 fill로 고쳐 쓰고, 없으면 make로 만든다.
+  // 목록에서 빠진 요소는 leave에 넘긴다. 접히는 중인 줄(.gone)은 자리 셈에서 건너뛴다.
+  function sync(box, list, make, fill, leave) {
+    const old = new Map(Array.from(box.children, n => [n.dataset.id, n]));
+    let prev = null;
+    for (const x of list) {
+      let n = old.get(x.row.id);
+      old.delete(x.row.id);
+      if (!n) { n = make(x); n.dataset.id = x.row.id; }
+      n.classList.remove('gone');
+      let at = prev ? prev.nextSibling : box.firstChild;
+      while (at && at !== n && at.classList.contains('gone')) at = at.nextSibling;
+      if (at !== n) box.insertBefore(n, at);
+      fill(n, x);
+      prev = n;
+    }
+    old.forEach(leave);
+  }
+  // 지운 줄은 접힌 뒤에 뺀다(되돌리면 sync가 .gone을 떼어 다시 펼친다)
+  function fold(n) {
+    if (n.classList.contains('gone')) return;
+    n.classList.add('gone');
+    setTimeout(() => { if (n.classList.contains('gone')) { n.remove(); render(); } }, 450);
+  }
+
   // ── 프로필 동그라미 ── face(요소, 이름, 사진 칸 값). 사진 칸은 a1~a8(동물), 올린 사진(JPEG 글자), 빈칸(설계서 4절).
   // 동물은 그림 + 바탕색, 올린 사진은 #111 바탕, 없으면 강조색 동그라미에 이름 앞 두 글자.
   const animals = { a1: ['강아지', '#E9D3B8'], a2: ['고양이', '#DCE0E7'], a3: ['오리', '#FFEFA8'], a4: ['너구리', '#E2DAF3'], a5: ['호랑이', '#FFD8BC'], a6: ['사자', '#CFE2FF'], a7: ['토끼', '#FFD7E4'], a8: ['곰', '#D5ECD8'] };
@@ -414,7 +441,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   return {
     screen, go, render, current: () => cur, watch: f => watchers.push(f),
     buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, seg, face, animals,
-    detail, paneShut, wide: () => mqWide.matches, stack, unstack,
+    detail, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold,
   };
 })();
 
