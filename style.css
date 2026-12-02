@@ -11,15 +11,15 @@
 /* ② 값 */
 :root{
 /* 바탕 묶음: 바탕만 바꿀 때는 여기만 고친다(바꾸면 유리 위 글자의 대비를 다시 잰다) */
---bg-base:#EFF5FF;--bg:var(--bg-base);
+--bg-base:#F7FAFF;--bg:var(--bg-base);
 /* 하늘 맨 위 색. 휴대폰 상태 표시줄 띠가 이 색을 받는다(index.html의 theme-color도 같은 값) */
---bg-top:#DBE7FF;
---sky:linear-gradient(180deg,var(--bg-top) 0%,#E4EDFF 38%,#EFF5FF 70%,#F7FAFE 100%);
---blob-1:rgba(255,255,255,.42);--blob-2:rgba(214,206,255,.40);--blob-3:rgba(196,220,255,.45);
+--bg-top:#EDF3FF;
+--sky:linear-gradient(180deg,var(--bg-top) 0%,#F2F6FF 38%,#F7FAFF 70%,#FBFDFF 100%);
+--blob-1:rgba(255,255,255,.42);--blob-2:rgba(214,206,255,.20);--blob-3:rgba(196,220,255,.22);
 /* 포인트색 묶음: acc 강조 · acc-d 눌림 · tint 틴트 면 · hot-bg 가장 가까운 카드 면
    shade 그림자 기운 · scrim 시트 덮개 · under 시트가 뜰 때 드러나는 화면 밑 */
 --acc:#1E4C9A;--acc-d:#163C7A;--acc-rgb:30,76,154;--tint-solid:#D3E2FF;--tint-rgb:211,226,255;--hot-bg:rgba(203,221,255,.75);
---shade-rgb:30,60,120;--shade-deep-rgb:15,30,60;--scrim-rgb:10,20,40;--under:#1B2F55;
+--shade-rgb:30,60,120;--shade-deep-rgb:15,30,60;--scrim-rgb:10,20,40;--under:var(--bg-top);
 /* 글자와 선 */
 --ink:#14181F;--ink2:#3E4652;--acc-ink:var(--acc);--line-chk:#5C6470;--ring:#5C6470;--del:#C2304A;--late:#A30A16;--err:var(--late);
 --hair:rgba(20,24,31,.08);--field-line:rgba(var(--shade-rgb),.18);
@@ -74,7 +74,7 @@ a,a:hover{color:var(--ink)}
 /* 화면 밑은 평소 하늘 맨 위 색이고, 판이 떠 앞 화면이 물러날 때(.sunk, ui.js pose)만 --under가 드러난다.
    닫을 때는 앞 화면이 제자리로 돌아온 뒤(560ms)에 색을 바꾼다. 물러난 동안은 하늘 얼룩 흐름도 멈춘다(유리를 다시 흐리지 않게) */
 .e-root{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--bg-top);transition:background-color 0s linear 560ms}
-.e-root.sunk{background:var(--under);transition:none}
+/* 2026-12-02 사용자: 판 뒤 남색 없앰 — 화면 밑도 바탕과 같은 색 */
 .e-root.sunk .sky .b{animation-play-state:paused}
 .home{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:var(--bg);transform-origin:50% 0}
 .sky{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--sky)}
