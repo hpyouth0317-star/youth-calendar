@@ -165,9 +165,8 @@
       </section>
     </div>
 
-    <!-- 함께 쓰는 부품(ui.js): + 단추와 되돌리기 알림. 640 위에서는 + 단추가 왼쪽 메뉴 맨 아래 "새로 추가"가 된다 -->
+    <!-- 함께 쓰는 부품(ui.js): + 단추. 640 위에서는 왼쪽 메뉴 맨 아래 "새로 추가"가 된다. 되돌리기 알림(#toast)은 행사 상세 위에도 보이게 .home 밖에 둔다 -->
     <button type="button" id="fab" class="fab" aria-label="새로 추가" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fl" aria-hidden="true">새로 추가</span></button>
-    <div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button" class="tbtn" hidden></button></div>
 
     <!-- 탭 바. 640 위에서는 왼쪽 메뉴가 된다(1180 위는 글자 메뉴, 맨 위 이름 줄이 보인다) -->
     <nav id="tabbar" class="tabbar" aria-label="주요 메뉴" hidden>
@@ -195,6 +194,38 @@
 
   <!-- 판의 덮개와 확인 창(ui.js). 화면이 만드는 아래 판(.sheet · .as)은 이 뒤에 붙인다. -->
   <div id="scrim" class="scrim" aria-hidden="true"></div>
+  <!-- 행사 상세(screens/event.js, 시안 M-event · 구성 P-event). 폰은 오른쪽에서 밀려 들어오는 한 장(위 막대 "‹ 행사" · 작은 제목 · "수정"),
+       640~900은 오른쪽에서 밀려 나오는 판, 900 위는 오른쪽 상세 창(Ui.detail). 확인 창·가져오기 판·추가 판이 그 위에 오도록 그것들보다 앞에 둔다 -->
+  <section id="evp" class="sheet hs evp" role="dialog" aria-modal="true" aria-labelledby="evp-t">
+    <div id="evp-b" class="evp-b">
+      <div id="evp-nav" class="evp-nav">
+        <button type="button" id="evp-back" class="evp-back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sr">뒤로: </span>행사</button>
+        <p id="evp-nt" class="navt" aria-hidden="true"></p>
+        <button type="button" id="evp-ed" class="hit evp-ed">수정</button>
+      </div>
+      <header class="evp-hd">
+        <div class="hs-dd"><span id="evp-n" class="hs-n"></span><span id="evp-u" class="hs-u">일 남음</span></div>
+        <h2 id="evp-t" class="evp-t"></h2>
+        <p id="evp-d" class="evp-d"></p>
+        <p id="evp-p" class="evp-p"></p>
+      </header>
+      <section class="evp-s" aria-labelledby="evp-th">
+        <div class="hs-pl"><h3 id="evp-th" class="evp-h">할 일</h3><span id="evp-cnt"><strong id="evp-dc"></strong> / <span id="evp-tot"></span></span></div>
+        <div id="evp-bar" class="bar" role="progressbar" aria-label="할 일 진행" aria-valuemin="0"><i></i></div>
+        <div class="gl evp-lw">
+          <p id="evp-none" class="empty" hidden>아직 할 일이 없어요</p>
+          <ul id="evp-l" class="evp-l" aria-labelledby="evp-th"></ul>
+          <button type="button" id="evp-add" class="addrow"><span class="ap" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>할 일 더하기</button>
+        </div>
+      </section>
+      <section id="evp-mn" class="evp-s" hidden>
+        <h3 class="evp-mh"><button type="button" class="fh" aria-expanded="false" aria-controls="evp-mf"><span>관련 회의록</span><span id="evp-mc" class="evp-mc"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
+        <div id="evp-mf" class="fold shut"><div><ul id="evp-ml" class="gl evp-ml"></ul></div></div>
+      </section>
+      <div class="evp-s"><button type="button" id="evp-del" class="press evp-del">행사 지우기</button></div>
+    </div>
+  </section>
+  <div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button" class="tbtn" hidden></button></div>
   <div id="scrim2" class="scrim2" aria-hidden="true"></div>
   <section id="ask" class="as" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" aria-describedby="ask-d" tabindex="-1">
     <span class="handle" aria-hidden="true"></span>
@@ -405,5 +436,6 @@
 <script src="screens/edit.js?v=2612021855"></script>
 <script src="screens/find.js?v=2612021855"></script>
 <script src="screens/events.js?v=2612021855"></script>
+<script src="screens/event.js?v=2612021855"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@
   // 결과를 누르면 갈 곳. 이 함수 한 곳에서만 고른다. 할 일을 돌려주면 창을 닫은 뒤에 부르고, null이면 아무 일 없다.
   function target(x) {
     switch (x.kind) {
-      case '행사': return () => Home.event(x.row.id);                // P11: 행사 상세로
+      case '행사': return () => EventPage.open(x.row.id);            // 행사 상세
       case '회의': return () => Edit.open({ id: x.row.id });         // P14: 회의 상세로
       case '사안': return () => Edit.open({ id: x.row.일정id });     // 사안은 그 회의의 수정 판에서 고친다. P14: 회의 상세로
       case '할 일': return () => Edit.open({ id: (x.parent || x.row).id }); // 체크리스트 줄은 그 할 일

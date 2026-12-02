@@ -829,6 +829,72 @@ html,body{overscroll-behavior:none}
 .evs>.csw:hover>.acts{clip-path:none !important}
 }
 
+/* ⑥-11 행사 상세 (P11). 출처는 M-event의 마지막에 이기는 값(인라인 style은 클래스로). 위 막대 .navbar → .evp-nav,
+   디데이 숫자·할 일 머리 줄은 홈 행사 판과 같은 .hs-n · .hs-u · .hs-pl · .bar. 판(.evp)은 .sheet · .hs를 함께 입어
+   640 위에서는 홈 행사 판과 같은 오른쪽 창이 된다(⑥-6). 폰에서는 화면 전체를 덮는 한 장으로 오른쪽에서 밀려 들어온다.
+   위 막대는 스크롤 칸 맨 위에 붙어(sticky) 맨 위에서는 투명, 내리면 유리 + 아래 선 */
+.evp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:48px}
+.evp-nav{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;align-items:center;height:60px;padding:16px 24px 0;box-sizing:border-box;transition:background-color 240ms ease,box-shadow 240ms ease}
+.evp-nav.glass{background:rgba(255,255,255,.55);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 -0.5px 0 var(--hair)}
+.evp-back{justify-self:start;min-height:44px;display:flex;align-items:center;gap:2px;margin-left:-8px;padding:0 8px 0 0;border:0;background:none;font:400 17px 'Pretendard',system-ui,sans-serif;color:var(--ink);white-space:nowrap;cursor:pointer}
+.navt{margin:0;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:650;letter-spacing:-0.01em;opacity:0;transition:opacity 240ms ease}
+.navt.on{opacity:1}
+.evp-ed{justify-self:end;min-height:44px;display:flex;align-items:center;padding:0 0 0 8px;border:0;background:none;font:600 17px 'Pretendard',system-ui,sans-serif;color:var(--ink);white-space:nowrap;cursor:pointer}
+.evp-hd{padding:8px 24px 0}
+.evp-t{margin:16px 0 0;font-size:34px;font-weight:750;letter-spacing:-0.025em;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evp-d{margin:6px 0 0;font-size:15px;color:var(--ink2)}
+.evp-p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.evp-s{margin:32px 24px 0}
+.evp-s .hs-pl{align-items:baseline}
+.evp-h{margin:0;font-size:13px;font-weight:600}
+.evp-lw{margin-top:16px;padding:var(--pad-panel);border-radius:var(--r-panel);overflow:hidden}
+.evp-l{list-style:none;margin:0;padding:0}
+.evp-l .tx{align-items:flex-start}
+.evp-l .tt{max-width:100%}
+.evp-l .tx .due{margin-top:1px;font-size:13px}
+.evp-lw .empty{padding:20px 20px 12px}
+.av1{width:24px;height:24px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:10px;font-weight:650;letter-spacing:-0.02em;display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden}
+.av1 img{width:100%;height:100%;object-fit:cover;display:block}
+.addrow{width:100%;display:flex;align-items:center;gap:14px;min-height:52px;padding:0 16px;border:0;background:none;font:500 16px 'Pretendard',system-ui,sans-serif;color:var(--ink2);text-align:left;cursor:pointer;transition:color 200ms ease}
+.addrow:active{color:var(--ink)}
+.addrow .ap{width:28px;display:flex;justify-content:center}
+.evp-mh{margin:0}
+.evp-mc{font-weight:500}
+.evp-ml{list-style:none;margin:4px 0 0;padding:0;border-radius:var(--r-panel);overflow:hidden}
+.evp-ml li{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:0 16px;box-shadow:inset 0 -0.5px 0 var(--hair)}
+.evp-ml li:last-child{box-shadow:none}
+.mn-t{font-size:16px;font-weight:600}
+.mn-d{font-size:13px;color:var(--ink2)}
+.evp-del{width:100%;min-height:44px;border:0;background:none;font:600 16px 'Pretendard',system-ui,sans-serif;color:var(--late);cursor:pointer}
+/* 가져온 줄: 접힌 자리에서 자라며 틴트로 톡 들어온다(늦춤은 줄마다 40ms씩, event.js) */
+.sw.fresh{animation:rowIn 620ms var(--spring) 140ms backwards}
+.sw.fresh .front{animation:frontIn 640ms var(--bounce) 140ms backwards}
+@keyframes rowIn{from{max-height:0;opacity:0}to{max-height:96px;opacity:1}}
+@keyframes frontIn{from{transform:translateY(-10px) scale(.94);background:var(--tint)}to{transform:none;background:rgba(255,255,255,.62)}}
+@media (max-width:639.98px){
+/* 폰: 화면 전체를 덮는 한 장. 뒤 화면은 물러나지 않는다(덮개만 옅게 깔린다) */
+.evp{top:0;max-height:none;border-radius:0;background:var(--sky);box-shadow:none;transform:translateX(100%);transition:transform 560ms var(--spring),visibility 0s linear 560ms}
+.evp.on{transform:none;transition:transform 560ms var(--spring),visibility 0s}
+.e-root:has(.evp.on) .home{transform:none !important;border-radius:0 !important}
+.e-root:has(.evp.on) .home::after{opacity:0}
+}
+@media (min-width:640px){
+/* 오른쪽 창: 판 전체가 한 칸으로 스크롤(⑥-6 .hs). 안쪽 여백은 창의 --pad-pane */
+.evp-b{flex:none;overflow:visible;padding-bottom:40px}
+.evp-nav{height:56px;padding:12px var(--pad-pane) 0}
+.evp-hd{padding:8px var(--pad-pane) 0}
+.evp-s{margin:32px var(--pad-pane) 0}
+.evp-t{font-size:28px;margin-top:14px}
+}
+@media (min-width:640px) and (hover:hover){
+.addrow:hover{color:var(--ink)}
+.evp-l .front:hover{background:rgba(255,255,255,.8)}
+.evp-l .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
+.evp-l .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
+.evp-l .act.edit{background:var(--tint)}
+.evp-l>.sw:hover>.acts{clip-path:none !important}
+}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -883,6 +949,9 @@ html,body{overscroll-behavior:none}
 .ls li{animation:fd 300ms ease both}
 .chip:active,.pill:active{transform:none}
 .swap,.swap.out,.cfront:active .ci{transform:none}
+.sw.fresh{animation:fd 400ms ease 140ms backwards}
+.sw.fresh .front{animation:none}
+.navt{transition:opacity 240ms ease}
 }
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */
@@ -905,6 +974,7 @@ html,body{overscroll-behavior:none}
 .todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
+.evp-nav.glass{background:#FFFFFF}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
 :root{--glass:#FFFFFF;--glass-strong:#FFFFFF;--row:#FFFFFF;--soft:#FFFFFF;--orb-bg:#FFFFFF;--blur:none;--sheet-solid:#FFFFFF;--toast:#14181F;--tint:var(--tint-solid);--grad:#DCE8FF;--field-line:#5C6470;--row-sh:inset 0 0 0 1px rgba(20,24,31,.08)}
@@ -914,4 +984,5 @@ html,body{overscroll-behavior:none}
 .todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
+.evp-nav.glass{background:#FFFFFF}
 }

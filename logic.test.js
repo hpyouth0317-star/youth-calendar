@@ -783,3 +783,9 @@ test('kindCounts · pickKind: 있는 종류만 칩, 고른 종류가 사라지�
   assert.deepEqual(L.pickKind(list, '전체'), { kind: '전체', list });
   assert.deepEqual(L.pickKind(list, '사안'), { kind: '전체', list }, '결과에 없는 종류는 전체로');
 });
+
+test('fmtRangeY: 오늘과 해가 다르면 해를 붙인다', () => {
+  assert.equal(L.fmtRangeY('2027-02-12', '2027-02-14', '2026-12-02'), '2027년 2월 12일 (금) – 14일 (일)');
+  assert.equal(L.fmtRangeY('2026-12-06', '', '2026-12-02'), '12월 6일 (일)');
+  assert.equal(L.fmtRangeY('2026-12-30', '2027-01-01', '2026-12-02'), '12월 30일 (수) – 1월 1일 (금)');
+});

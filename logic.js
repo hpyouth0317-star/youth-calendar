@@ -104,6 +104,11 @@ function fmtLong(ymd, today) {
   return year + fmtMD(ymd) + ' ' + WEEKDAYS[weekdayOf(ymd)] + '요일';
 }
 
+// 행사 상세의 날짜 줄: 오늘과 해가 다르면 해를 앞에 붙인다. '2027년 2월 12일 (금) – 14일 (일)'
+function fmtRangeY(start, end, today) {
+  return (start.slice(0, 4) !== today.slice(0, 4) ? Number(start.slice(0, 4)) + '년 ' : '') + fmtRange(start, end);
+}
+
 // '13:30' → '오후 1:30'. 비었으면 '시간 미정'.
 function fmtTime(hm) {
   if (!hm) return '시간 미정';
@@ -709,7 +714,7 @@ function pickKind(list, kind) {
 if (typeof module !== 'undefined') {
   module.exports = {
     todayYmd, addDays, diffDays, shiftYears, weekdayOf, weekRange, weekOfMonth, weekLabel, termOf,
-    fmtMD, fmtDay, fmtRange, fmtSpan, fmtLong, fmtTime, dueLabel,
+    fmtMD, fmtDay, fmtRange, fmtRangeY, fmtSpan, fmtLong, fmtTime, dueLabel,
     alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,

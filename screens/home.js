@@ -5,9 +5,9 @@
 // 넓은 화면에서는 같은 판이 오른쪽에서 밀려 나오거나(640~900) 오른쪽 상세 창에 뜬다(900 위, Ui.detail).
 // Api.save·saveLater는 곧바로 render를 부른다. 목록은 Ui.sync가 id로 있는 요소를 찾아 고쳐 쓴다.
 // 종(.bell-b)과 프로필 동그라미(.me-b)를 누르면 열리는 창은 screens/notice.js · profile.js가 맡는다.
-// 다른 화면(빠른 찾기)은 Home.event(id)로 행사 판을 띄운다.
+// 판의 "행사 전체 보기"는 행사 상세(screens/event.js, EventPage.open)로 간다.
 
-const Home = (() => {
+(() => {
   const $ = id => document.getElementById(id);
   const main = document.querySelector('[data-screen="home"]');
   const verse = $('h-verse'), cards = $('h-cards'), todos = $('h-todos'), sheet = $('h-sheet'), sList = $('hs-list');
@@ -139,14 +139,8 @@ const Home = (() => {
     paneLabel();
   });
   $('hs-x').addEventListener('click', () => Ui.close(sheet));
-  // 다른 화면에서 행사 판을 띄운다(카드를 누른 것과 같다). 행사 상세(P11)가 생기면 찾기는 그리로 간다
-  function event(id) {
-    if (Ui.current() !== 'home') Ui.go('home');
-    openSheet(id);
-    Ui.paneShut(false);
-    paneLabel();
-  }
-  $('hs-all').addEventListener('click', () => { /* 행사 상세는 P11 */ });
+  // 행사 전체 보기: 판을 닫고 행사 상세로(폰은 판이 내려간 뒤 상세가 밀려 들어온다)
+  $('hs-all').addEventListener('click', () => { const id = evId; Ui.close(sheet); EventPage.open(id); });
   $('h-meet-b').addEventListener('click', () => { /* 회의 상세는 P14 */ });
 
   // 프로필 동그라미: 탭 화면마다 맨 윗줄에 있다(.me-b). 어느 화면이 보이든 자료가 바뀌면 함께 고친다
@@ -199,9 +193,8 @@ const Home = (() => {
         put($('hm-b'), m.row.이름 + ' · 사안 ' + m.issues + '개');
       }
       if (evId) fillSheet(d);
-      else if (Ui.wide() && s.events.length) openSheet(s.events[0].row.id); // 900 위: 상세 창은 늘 펼친다. 처음엔 가장 가까운 행사
+      else if (Ui.wide() && s.events.length && !Ui.pane()) openSheet(s.events[0].row.id); // 900 위: 상세 창은 늘 펼친다. 처음엔 가장 가까운 행사(행사 상세가 떠 있으면 그대로)
       paneLabel();
     },
   });
-  return { event };
 })();

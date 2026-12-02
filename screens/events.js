@@ -22,7 +22,7 @@
     const f = li.lastChild;
     f.classList.add('cfront', 'card');
     f.innerHTML = '<button type="button" class="ci"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="endp">종료</span><span class="nm"></span><span class="sub dt"></span></button>';
-    f.firstChild.addEventListener('click', () => Home.event(id)); // P11에서 행사 상세로
+    f.firstChild.addEventListener('click', () => EventPage.open(id));
     return li;
   }
   function fillCard(li, x) {
