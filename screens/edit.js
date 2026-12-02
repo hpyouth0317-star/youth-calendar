@@ -61,8 +61,9 @@ const Edit = (() => {
     $('ad-done').setAttribute('aria-hidden', 'true');
     toastOn(false);
     paint();
-    Ui.open(sheet, () => { clearTimeout(doneT); s = null; });
+    Ui.open(sheet, () => { clearTimeout(doneT); s = null; refit(); });
   }
+  const refit = Ui.keyboard(sheet, body); // 폰: 키보드가 글 칸을 덮지 않게
 
   // 수정: 받아 둔 자료에서 그 줄과 딸린 줄을 찾아 s를 채운다. 없으면(지워졌으면) 거짓.
   const kid = r => ({ id: r.id, text: r.내용, done: !!r.끝냄 });
@@ -178,7 +179,7 @@ const Edit = (() => {
     for (const lb of $('ad-lk').children) { const on = lb.firstChild.value === s.link; lb.firstChild.checked = on; flag(lb, 'on', on); }
     for (const b of $('ad-ow').children) { const on = s.owners.includes(b.dataset.id); flag(b, 'on', on); b.setAttribute('aria-pressed', on); }
     flag($('ad-solo'), 'on', isT && !s.owners.length);
-    put($('ad-ck-n'), s.checks.length ? s.checks.filter(c => c.done).length + '/' + s.checks.length : '');
+    put($('ad-ck-n'), s.orig && s.checks.length ? s.checks.filter(c => c.done).length + '/' + s.checks.length : ''); // 진행 숫자는 수정할 때만
     // 저장 단추: 꺼져 보여도 누를 수 있다(누르면 빈 칸을 짚어 준다)
     go.setAttribute('aria-disabled', f.bad || s.busy || s.saved);
     flag(go, 'busy', s.busy);
@@ -347,7 +348,7 @@ const Edit = (() => {
     li.innerHTML = '<label class="sr"></label><input class="in" type="text" autocomplete="off" maxlength="200"><button type="button" class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const [lab, inp, del] = li.children;
     if (key === 'todos') del.insertAdjacentHTML('beforebegin', '<span class="due" hidden></span>'); // 가져온 할 일의 옮겨질 기한
-    if (LISTS[key].chk) { // 체크리스트 줄: 앞에 완료 동그라미, 글 칸에 줄이 그어진다(.tt)
+    if (LISTS[key].chk && s.orig) { // 수정할 때의 체크리스트 줄: 앞에 완료 동그라미, 글 칸에 줄이 그어진다(.tt). 새로 만들 때는 완료할 것이 없어 뺀다
       inp.classList.add('tt');
       li.prepend(Ui.chk('', r.done, on => { r.done = on; paint(); }));
     }
@@ -372,7 +373,7 @@ const Edit = (() => {
       const inp = li.querySelector('input'), t = inp.value.trim(), n = L.word + ' ' + (i + 1);
       li.querySelector('label').textContent = n;
       li.lastChild.setAttribute('aria-label', (t ? '"' + t + '"' : n) + ' 지우기');
-      if (L.chk) li.firstChild.setAttribute('aria-label', (t || n) + ' 완료');
+      if (L.chk && s.orig) li.firstChild.setAttribute('aria-label', (t || n) + ' 완료');
     });
   }
   function drawRows(key) {
@@ -380,7 +381,7 @@ const Edit = (() => {
     for (const r of s[key]) {
       const li = makeRow(key, r);
       LISTS[key].ul.append(li);
-      if (LISTS[key].chk) Ui.tick(li.firstChild, r.done); // 줄에 붙은 뒤라야 글에 줄이 그어진다
+      if (LISTS[key].chk && s.orig) Ui.tick(li.firstChild, r.done); // 줄에 붙은 뒤라야 글에 줄이 그어진다
     }
     names(key);
   }

@@ -5,7 +5,7 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const panel = $('pf'), form = $('pf-rename'), inp = $('pf-in'), help = $('pf-help'), saveB = $('pf-save');
+  const panel = $('pf'), form = $('pf-rn-f'), inp = $('pf-in'), help = $('pf-help'), saveB = $('pf-save');
   const HELP = '여덟 글자까지 쓸 수 있어요';
   const ERR = { same: '같은 이름이 이미 있어요', name: '쓸 수 없는 글자가 들어 있어요', net: '연결이 끊겼어요. 인터넷을 확인하고 다시 눌러 주세요.' };
   let face = '', busy = false;

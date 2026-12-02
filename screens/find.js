@@ -99,7 +99,7 @@
     if (!vv || !panel.classList.contains('on')) return;
     panel.style.maxHeight = Math.max(160, vv.offsetTop + vv.height - parseFloat(panel.style.getPropertyValue('--top')) - 24) + 'px';
   }
-  if (vv) vv.addEventListener('resize', fit);
+  Ui.onView(fit);
 
   document.addEventListener('click', e => {
     const b = e.target.closest('.find-b');

@@ -58,7 +58,7 @@ const Enter = (() => {
   }
 
   const $ = id => document.getElementById(id);
-  const STEPS = ['pick', 'pin', 'code', 'name', 'photo', 'done'];
+  const STEPS = ['pick', 'pin', 'code', 'who', 'photo', 'done'];
   const msgEl = $('e-msg'), dots = $('e-dots'), keys = Array.from($('e-pad').querySelectorAll('button'));
   const cd = $('e-cd'), cdGo = $('e-cd-go'), nm = $('e-nm'), nmGo = $('e-nm-go'), pv = $('e-pv');
   // 이 화면의 기억. adding: 새 프로필을 만드는 중, first: 처음 누른 비밀번호(두 번 정할 때), until: 잠김이 풀리는 때(ms)
@@ -76,7 +76,7 @@ const Enter = (() => {
       p.classList.toggle('right', !here && !s.hist.includes(k));
       p.inert = !here;
     }
-    const f = step === 'code' ? cd : step === 'name' ? nm : $('e-' + step).querySelector('h1');
+    const f = step === 'code' ? cd : step === 'who' ? nm : $('e-' + step).querySelector('h1');
     f.focus({ preventScroll: true });
   }
   // 앞 장으로 되감는다(서버가 이름·사진·초대코드를 거절했을 때). 그 장 뒤의 기록은 버린다.
@@ -266,7 +266,7 @@ const Enter = (() => {
       s.invite = code;
       codeMsg('');
       // 마지막 단계에서 코드가 바뀌어 돌아온 길이면, 정해 둔 이름·사진·비밀번호로 바로 만든다
-      if (s.first) { go('pin'); create(); } else go('name');
+      if (s.first) { go('pin'); create(); } else go('who');
       return;
     }
     if (r.error === 'invite') { codeMsg('초대코드가 맞지 않아요', 'err', true); shake($('e-cd-w')); }
@@ -355,9 +355,9 @@ const Enter = (() => {
     // 이름·사진·비밀번호(first)는 그대로 두고 고칠 장으로 되감는다
     if (r.error === 'invite') { rewind('code'); codeMsg('초대코드가 바뀌었어요. 새 코드를 넣어 주세요.', 'err', true); }
     else if (CODE_ERR[r.error]) { rewind('code'); codeMsg(CODE_ERR[r.error]); }
-    else if (r.error === 'same') { rewind('name'); nameMsg('같은 이름이 이미 있어요', true); }
-    else if (r.error === 'name') { rewind('name'); nameMsg('쓸 수 없는 글자가 들어 있어요', true); }
-    else if (r.error === 'full') { rewind('name'); nameMsg('프로필이 가득 찼어요. 관리자에게 알려 주세요'); }
+    else if (r.error === 'same') { rewind('who'); nameMsg('같은 이름이 이미 있어요', true); }
+    else if (r.error === 'name') { rewind('who'); nameMsg('쓸 수 없는 글자가 들어 있어요', true); }
+    else if (r.error === 'full') { rewind('who'); nameMsg('프로필이 가득 찼어요. 관리자에게 알려 주세요'); }
     else if (r.error === 'photo') { rewind('photo'); $('e-phm').textContent = '이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요'; }
     else if (r.error === 'pin') { s.first = ''; paintPin(); }
     else { s.msg = [failText(r.error), '', true]; paintPin(); } // first는 두어, 한 번 더 누르면 다시 보낸다

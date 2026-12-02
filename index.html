@@ -131,15 +131,15 @@
         <p class="scr-s">프로필을 처음 만들 때만 필요해요. 리더에게 받은 코드를 넣어 주세요.</p>
         <form id="e-code-f" class="contents">
           <label for="e-cd" class="lbl">초대코드</label>
-          <div id="e-cd-w"><input id="e-cd" class="field code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" aria-describedby="e-cdm"></div>
+          <div id="e-cd-w"><input id="e-cd" class="field code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" aria-describedby="e-cdm"></div>
           <p id="e-cdm" class="fmsg err-t" aria-live="polite"></p>
           <button type="submit" id="e-cd-go" class="go" disabled>다음</button>
         </form>
       </section>
 
-      <section class="scr wide right" id="e-name" aria-labelledby="e-name-t">
+      <section class="scr wide right" id="e-who" aria-labelledby="e-who-t">
         <button type="button" class="back" data-back>‹ 뒤로</button>
-        <h1 id="e-name-t" class="scr-t" tabindex="-1">프로필 이름</h1>
+        <h1 id="e-who-t" class="scr-t" tabindex="-1">프로필 이름</h1>
         <p class="scr-s">앱에서 보일 이름이에요.</p>
         <label for="e-nm" class="lbl">이름</label>
         <input id="e-nm" class="field" type="text" autocomplete="off" maxlength="8" aria-describedby="e-nmm">
@@ -433,7 +433,7 @@
         <button type="button" id="pf-out" class="prow warn">로그아웃</button>
       </div>
     </div>
-    <form id="pf-rename" class="pv" hidden>
+    <form id="pf-rn-f" class="pv" hidden>
       <label for="pf-in" class="pv-h">이름 바꾸기</label>
       <input id="pf-in" class="pv-in" type="text" autocomplete="off" maxlength="8" aria-describedby="pf-help">
       <p id="pf-help" class="pv-p" aria-live="polite"></p>

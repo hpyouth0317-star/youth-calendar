@@ -283,6 +283,49 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   mqTab.addEventListener('change', reflow);
   mqWide.addEventListener('change', reflow);
 
+  // ── 키보드 ── 휴대폰 키보드가 올라오면 보이는 높이(visualViewport)가 준다. onView(f)로 그때마다 f(vv)를 부른다.
+  const vv = window.visualViewport, viewFns = [];
+  if (vv) { const run = () => { for (const f of viewFns) f(vv); }; vv.addEventListener('resize', run); vv.addEventListener('scroll', run); }
+  const onView = f => { if (vv) viewFns.push(f); };
+  const typing = a => !!a && a.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file])');
+  // 폰의 아래 판 p: 키보드가 떠 있는 동안 판 아래끝을 보이는 곳 아래끝에 맞추고, 초점 간 글 칸을 스크롤 칸 box의
+  // 가운데 언저리로 굴린다(scrollIntoView는 .home까지 굴려 밑바탕이 드러나므로 box.scrollTop만 바꾼다). 640 위(가운데 창)는 건드리지 않는다.
+  // 돌려주는 fit은 판을 닫은 뒤 불러 인라인 자리를 걷는다.
+  function keyboard(p, box) {
+    const fit = () => {
+      p.style.top = p.style.bottom = '';
+      if (!vv || !p.classList.contains('on') || mqTab.matches || vv.height > root.clientHeight - 80) return;
+      p.style.top = vv.offsetTop + p.offsetTop + 'px';
+      p.style.bottom = Math.max(0, root.clientHeight - vv.offsetTop - vv.height) + 'px';
+    };
+    const keep = () => {
+      const a = document.activeElement;
+      if (mqTab.matches || !p.classList.contains('on') || !box.contains(a) || !typing(a)) return;
+      const r = a.getBoundingClientRect(), br = box.getBoundingClientRect();
+      box.scrollTop += r.top - br.top - (br.height - r.height) / 2;
+    };
+    onView(() => { fit(); keep(); });
+    // 새 줄은 자라며 들어오므로(480ms) 다 자란 뒤에 한 번 더 맞춘다
+    box.addEventListener('focusin', () => { setTimeout(keep, 60); setTimeout(keep, 520); });
+    return fit;
+  }
+  // 아이폰의 "자동 완성 연락처" 막대가 어디서도 뜨지 않게: 모든 글 칸에 자동 완성·고침·대문자를 끈다(나중에 생기는 칸까지).
+  // 긴 글(textarea)은 맞춤법 고침을 남긴다
+  function quiet(el) {
+    el.setAttribute('autocomplete', 'off');
+    if (!typing(el)) return;
+    el.setAttribute('autocapitalize', 'off');
+    if (el.tagName === 'INPUT') el.setAttribute('autocorrect', 'off');
+  }
+  document.querySelectorAll('input, textarea').forEach(quiet);
+  new MutationObserver(ms => {
+    for (const m of ms) for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches('input, textarea')) quiet(n);
+      else n.querySelectorAll('input, textarea').forEach(quiet);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
   // 확인 창. 고르면 true, 취소·Esc·바깥이면 false.
   function confirm(title, desc, ok) {
     $('ask-t').textContent = title;
@@ -441,7 +484,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   return {
     screen, go, render, current: () => cur, watch: f => watchers.push(f),
     buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, seg, face, animals,
-    detail, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold,
+    detail, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold, onView, keyboard,
   };
 })();
 
