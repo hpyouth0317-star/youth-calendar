@@ -321,13 +321,6 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     if (b) seg(b.parentNode, Array.from(b.parentNode.querySelectorAll('button')).indexOf(b));
   });
 
-  // ── P1 임시 화면 ── screens/home.js가 같은 이름으로 걸면 덮인다(P5).
-  screen('home', {
-    render(d) {
-      $('home-note').textContent = '받아 둔 자료: 일정 ' + d.tabs.일정.length + '개 · 항목 ' + d.tabs.항목.length + '개';
-    },
-  });
-
   // ── 시작 ── 모든 화면 파일이 읽힌 뒤에 돈다.
   addEventListener('DOMContentLoaded', () => {
     Api.onData = render;

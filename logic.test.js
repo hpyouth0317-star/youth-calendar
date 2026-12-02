@@ -566,3 +566,17 @@ test('pickVerse: 같은 날 같은 값, 다음 날 다른 값, 해·윤일 넘�
   }
   assert.equal(L.pickVerse('2026-12-01', 0), -1);
 });
+
+test('verseOf: 시트 줄 순서와 상관없이 번호 차례로 고르고, 없으면 null', () => {
+  const rows = [3, 1, 2, 10].map(n => ({ 번호: String(n), 본문: '시험 구절 ' + n, 장절: '시험 ' + n + ':1' }));
+  const a = L.verseOf({ 말씀: rows }, '2026-12-01'), b = L.verseOf({ 말씀: rows.slice().reverse() }, '2026-12-01');
+  assert.deepEqual(a, b); // 줄 순서가 달라도 같은 구절
+  assert.deepEqual(L.verseOf({ 말씀: rows }, '2026-12-01'), L.verseOf({ 말씀: rows }, '2026-12-01'));
+  assert.notDeepEqual(L.verseOf({ 말씀: rows }, '2026-12-02'), a); // 다음 날은 다른 구절
+  const seen = new Set(rows.map((_, i) => L.verseOf({ 말씀: rows }, L.addDays('2026-12-01', i)).text));
+  assert.equal(seen.size, 4); // 4일에 4구절이 다 돈다(10은 2 뒤에 온다: 숫자 차례)
+  assert.deepEqual(L.verseOf({ 말씀: [{ 번호: '1', 본문: '', 장절: 'x' }] }, '2026-12-01'), null); // 본문 빈 줄은 뺀다
+  assert.equal(L.verseOf({ 말씀: [] }, '2026-12-01'), null);
+  assert.equal(L.verseOf({}, '2026-12-01'), null);
+  assert.equal(L.verseOf(null, '2026-12-01'), null);
+});

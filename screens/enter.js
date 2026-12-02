@@ -229,7 +229,7 @@ const Enter = (() => {
     $('e-done-h').textContent = '반가워요, ' + name + ' 님';
     go('done');
   }
-  $('e-start').addEventListener('click', () => { Ui.go('home', null, true); Api.start(); });
+  $('e-start').addEventListener('click', () => { Ui.go('home', null, true); Api.start(); Splash.run(); });
 
   // ── 프로필 추가 ──
   function startAdd() {

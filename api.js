@@ -24,6 +24,7 @@ const Api = (() => {
     hasLink: () => !!get('yc.deploy'),
     device: () => { const d = read('yc.device'); return d && d.key ? d : null; },
     keep: r => set('yc.device', JSON.stringify({ id: r.id, key: r.key })), // enter·addProfile의 답을 적어 둔다
+    store: { get, set }, // 화면 파일이 기기에 적어 둘 작은 값(yc.splashDay 등)
     call, start, refresh, save, saveLater, flush,
   };
   const emit = () => { if (api.onData) api.onData(api.data); };

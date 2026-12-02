@@ -497,6 +497,14 @@ function pickVerse(today, count) {
   return count > 0 ? diffDays('1970-01-01', today) % count : -1;
 }
 
+// 시작 화면과 홈 맨 위가 함께 쓰는 그날의 구절 { text, ref }. data는 load의 tabs 꼴.
+// 시트 줄 순서와 상관없이 번호 차례로 놓아, 같은 날엔 어느 기기에서나 같은 구절이다. 말씀이 없으면 null.
+function verseOf(data, today) {
+  const rows = ((data && data.말씀) || []).filter(r => r.본문).sort((a, b) => Number(a.번호) - Number(b.번호));
+  const r = rows[pickVerse(today, rows.length)];
+  return r ? { text: r.본문, ref: r.장절 } : null;
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -504,6 +512,6 @@ if (typeof module !== 'undefined') {
     fmtMD, fmtDay, fmtRange, fmtLong, fmtTime, dueLabel,
     alive, homeSections, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
-    notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse,
+    notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
   };
 }

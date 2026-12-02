@@ -19,7 +19,20 @@
 
     <!-- 화면은 data-screen 이름으로 가린다(ui.js). 한 번에 하나만 보인다. 속은 화면 조각(P3~)이 채운다. -->
     <main class="scrl" data-screen="home" hidden>
-      <header class="hd"><h1 class="ttl">이번 주</h1></header>
+      <header class="hd">
+        <!-- 맨 위 첫 줄: 오늘의 말씀 한 줄(누르면 펼침) + 오른쪽 종·프로필 자리(동작은 P6). 말씀이 없으면 말씀 단추만 숨는다 -->
+        <div class="vrow">
+          <button type="button" id="h-verse" class="vbtn" aria-expanded="false" hidden>
+            <span class="vt"><span class="tx" id="h-vt"></span><span class="rf" id="h-vr"></span></span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="vact">
+            <button type="button" id="h-bell" class="press bev" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
+            <button type="button" id="h-me-b" class="press bev" aria-label="프로필"><span id="h-me" class="cv s34" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <h1 class="ttl">이번 주</h1>
+      </header>
       <section class="sec"><div class="gl panel"><p class="empty" id="home-note">자료를 받고 있어요</p></div></section>
     </main>
 
@@ -116,6 +129,15 @@
     </nav>
   </div>
 
+  <!-- 시작 화면(screens/splash.js): 하루 첫 열기에만. 홈 위를 덮고, 끝나면 흩어지며 홈이 나타난다 -->
+  <div id="splash" class="splash" role="dialog" aria-modal="true" aria-label="오늘의 말씀" hidden>
+    <div class="sky" aria-hidden="true"><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span></div>
+    <blockquote id="sp-q" class="sp-q"></blockquote>
+    <p class="sp-r"><span id="sp-r" class="fade"></span></p>
+    <button type="button" id="sp-skip" class="sp-skip" aria-label="시작 화면 건너뛰기"></button>
+    <p class="tap-hint" aria-hidden="true">탭하면 넘어가요</p>
+  </div>
+
   <!-- 판의 덮개와 확인 창(ui.js). 화면이 만드는 아래 판(.sheet · .as)은 이 뒤에 붙인다. -->
   <div id="scrim" class="scrim" aria-hidden="true"></div>
   <div id="scrim2" class="scrim2" aria-hidden="true"></div>
@@ -142,5 +164,7 @@
 <script src="api.js"></script>
 <script src="ui.js"></script>
 <script src="screens/enter.js"></script>
+<script src="screens/home.js"></script>
+<script src="screens/splash.js"></script>
 </body>
 </html>
