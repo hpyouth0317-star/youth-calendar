@@ -85,7 +85,7 @@
   // ── 할 일 줄(밀어서 수정·지우기) ──
   function makeTodo(x) {
     const id = x.row.id;
-    const li = Ui.swRow('', () => { /* 수정 화면은 P7 */ }, () => {
+    const li = Ui.swRow('', () => Edit.open({ id }), () => {
       const r = findItem(id);
       if (r) Ui.removed(r.내용, { 항목: [{ id, 지움: '1' }] });
     });

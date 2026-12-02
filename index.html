@@ -274,6 +274,13 @@
         <button type="button" id="ad-more" class="more press" aria-expanded="false" aria-controls="ad-mr"><span>더 적기</span><span id="ad-more-h" class="more-h"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       </div>
       <div id="ad-mr" class="fx"><div>
+        <!-- 할 일: 일정(알약 하나 고르기) -->
+        <div id="ad-tl" class="fx"><div>
+          <fieldset class="p16">
+            <legend class="lb lgd">일정</legend>
+            <div id="ad-lk" class="pills clr"></div>
+          </fieldset>
+        </div></div>
         <!-- 행사·회의: 장소, 그리고 행사는 할 일 줄들 · 회의는 사안 줄들 -->
         <div id="ad-em" class="fx"><div>
           <div class="p16">
@@ -295,6 +302,19 @@
               <button type="button" id="ad-iss-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>사안 더하기</button>
             </fieldset>
           </div></div>
+        </div></div>
+        <!-- 할 일: 맡은이(여러 명, 프로필 탭에서) · 체크리스트 -->
+        <div id="ad-to" class="fx"><div>
+          <fieldset class="p32">
+            <legend class="lb lgd">맡은이</legend>
+            <div id="ad-ow" class="pills clr"></div>
+            <div id="ad-solo" class="fx"><div><p class="solo">함께 하는 일로 저장돼요</p></div></div>
+          </fieldset>
+          <div class="p32">
+            <div class="ckh"><span id="ad-ck-l" class="lb">체크리스트</span><span id="ad-ck-n" class="ckn"></span></div>
+            <ul id="ad-cks" class="ls" aria-labelledby="ad-ck-l"></ul>
+            <button type="button" id="ad-cks-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>항목 더하기</button>
+          </div>
         </div></div>
       </div></div>
     </div>

@@ -1,6 +1,11 @@
 'use strict';
 // 추가·수정(설계서 7절 ⑩, 시안 M-add · 구성 P-add). 폰은 아래에서 올라오는 판(#ad, Ui.open), 640 위는 가운데 폭 480까지의 창.
-// 여는 길: Edit.open() 새로 추가.
+// 여는 길(다른 화면은 이것만 부른다):
+//   Edit.open()                                   새로 추가(행사부터)
+//   Edit.open({ kind, date, link })               미리 채움. kind '행사'·'회의'·'할일', date 'YYYY-MM-DD'(세 종류의 날짜·기한 모두),
+//                                                 link 일정id(할 일로 열고 그 일정 알약을 골라 둔다)
+//   Edit.open({ id })                             수정. 일정(행사·회의) 또는 할 일의 id. 지금 값이 채워지고 종류는 못 바꾸며 바뀐 칸만 보낸다.
+//                                                 다른 분이 이미 지웠으면 열지 않고 "다른 분이 지운 일정이에요."
 // 저장은 Api.save 한 번. 서버가 받으면 "저장했어요"가 잠깐 보이고 닫힌다. 실패하면 판을 닫지 않고 적던 것을 그대로 둔다.
 // 날짜·시간 셈(달 칸, 기간 고르기, 요약 줄, 바퀴 ↔ 'HH:MM')은 logic.js(monthCells · pickRange · pickLabel · toHm · fromHm)에서만 한다.
 
@@ -16,6 +21,7 @@ const Edit = (() => {
   const LISTS = {
     todos: { ul: $('ad-tds'), add: $('ad-tds-add'), word: '할 일', hold: '예) 답사 날짜 확정' },
     issues: { ul: $('ad-iss'), add: $('ad-iss-add'), word: '사안', hold: '예) 수련회 금토일로 할지' },
+    checks: { ul: $('ad-cks'), add: $('ad-cks-add'), word: '항목', hold: '예) 상장 12장 출력하기', chk: true },
   };
   const tm = $('ad-tm'), more = $('ad-more'), pl = $('ad-pl');
   const ROW = 40; // 바퀴 한 줄 높이(px), CSS .wopt와 같게
@@ -32,21 +38,53 @@ const Edit = (() => {
     today = todayYmd();
     s = {
       kind: o.kind || '행사', id: newId(), // id는 열 때 정해 둔다. 다시 하기가 같은 줄을 덮어 겹치지 않게
+      orig: null, origKids: [], // 수정할 때: 고치기 전 줄과 딸린 줄(바뀐 칸만 보내려고)
       name: '', dates: { 행사: none(), 회의: none(), 할일: none() },
       cal: false, draft: none(), ym: today.slice(0, 7),
       time: { ap: 1, hr: 0, mi: 0 }, timeSet: false, timeOpen: false, // 바퀴 칸 차례. 손대기 전에는 "시간 미정"
-      more: false, place: '', todos: [], issues: [],
+      more: false, place: '', todos: [], issues: [], link: '', owners: [], checks: [],
       tried: false, touched: false, busy: false, saved: false,
     };
-    if (o.date) for (const k of KINDS) s.dates[k] = { a: o.date, b: '' };
-    nm.value = '';
-    pl.value = '';
+    if (o.id && !load(o.id)) { s = null; Ui.toast('다른 분이 지운 일정이에요.', null, null, 4000); return; }
+    if (!o.id) {
+      if (o.date) for (const k of KINDS) s.dates[k] = { a: o.date, b: '' };
+      if (o.link) Object.assign(s, { kind: '할일', link: o.link, more: true });
+    }
+    nm.value = s.name;
+    pl.value = s.place;
     for (const key of Object.keys(LISTS)) drawRows(key);
+    drawPicks();
     body.scrollTop = 0;
     $('ad-done').classList.remove('on');
+    $('ad-done').setAttribute('aria-hidden', 'true');
     toastOn(false);
     paint();
     Ui.open(sheet, () => { clearTimeout(doneT); s = null; });
+  }
+
+  // 수정: 받아 둔 자료에서 그 줄과 딸린 줄을 찾아 s를 채운다. 없으면(지워졌으면) 거짓.
+  const kid = r => ({ id: r.id, text: r.내용, done: !!r.끝냄 });
+  function load(id) {
+    const d = alive(Api.data ? Api.data.tabs : {});
+    const ev = d.일정.find(r => r.id === id), td = !ev && d.항목.find(r => r.id === id && isTodo(r));
+    const row = ev || td;
+    if (!row) return false;
+    Object.assign(s, { orig: row, id, kind: ev ? row.종류 : '할일', name: ev ? row.이름 : row.내용 });
+    if (ev) {
+      s.dates[s.kind] = { a: row.날짜 || '', b: row.끝날 && row.끝날 !== row.날짜 ? row.끝날 : '' };
+      s.place = row.장소 || '';
+      if (row.시간) { const w = fromHm(row.시간); s.time = { ap: w.ap, hr: w.h - 1, mi: w.m / 10 }; s.timeSet = true; }
+      s.origKids = d.항목.filter(r => r.일정id === id && (s.kind === '행사' ? isTodo(r) : r.종류 === '사안'));
+      s[s.kind === '행사' ? 'todos' : 'issues'] = s.origKids.map(kid);
+    } else {
+      s.dates.할일 = { a: row.기한 || '', b: '' };
+      s.link = row.일정id || '';
+      s.owners = row.맡은이 ? row.맡은이.split(',') : [];
+      s.origKids = d.항목.filter(r => r.부모id === id);
+      s.checks = s.origKids.map(kid);
+    }
+    s.more = !!(s.place || s.link || s.owners.length || s.origKids.length);
+    return true;
   }
 
   // ── 그리기: 상태 s에서 판 전체를 맞춘다 ──
@@ -78,7 +116,8 @@ const Edit = (() => {
     const k = s.kind, isT = k === '할일', isM = k === '회의';
     const f = check();
     // 종류
-    kindBtns.forEach((b, i) => b.setAttribute('aria-pressed', KINDS[i] === k));
+    put($('ad-t'), s.orig ? '수정' : '새로 추가');
+    kindBtns.forEach((b, i) => { b.setAttribute('aria-pressed', KINDS[i] === k); b.disabled = !!s.orig; }); // 수정할 때는 종류를 못 바꾼다
     kindSeg.querySelector('.thumb').style.transform = 'translateX(' + KINDS.indexOf(k) * 100 + '%)';
     // 이름
     put($('ad-nm-l'), isT ? '내용' : '이름');
@@ -119,6 +158,13 @@ const Edit = (() => {
     flag($('ad-ev'), 'on', k === '행사');
     flag($('ad-is'), 'on', isM);
     showField(pl, $('ad-pl-c'), $('ad-pl-e'), f.place);
+    // 할 일: 일정 알약 · 맡은이 칩 · 체크리스트 수
+    flag($('ad-tl'), 'on', isT);
+    flag($('ad-to'), 'on', isT);
+    for (const lb of $('ad-lk').children) { const on = lb.firstChild.value === s.link; lb.firstChild.checked = on; flag(lb, 'on', on); }
+    for (const b of $('ad-ow').children) { const on = s.owners.includes(b.dataset.id); flag(b, 'on', on); b.setAttribute('aria-pressed', on); }
+    flag($('ad-solo'), 'on', isT && !s.owners.length);
+    put($('ad-ck-n'), s.checks.length ? s.checks.filter(c => c.done).length + '/' + s.checks.length : '');
     // 저장 단추: 꺼져 보여도 누를 수 있다(누르면 빈 칸을 짚어 준다)
     go.setAttribute('aria-disabled', f.bad || s.busy || s.saved);
     flag(go, 'busy', s.busy);
@@ -274,6 +320,10 @@ const Edit = (() => {
     const li = document.createElement('li');
     li.innerHTML = '<label class="sr"></label><input class="in" type="text" autocomplete="off" maxlength="200"><button type="button" class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const [lab, inp, del] = li.children;
+    if (LISTS[key].chk) { // 체크리스트 줄: 앞에 완료 동그라미, 글 칸에 줄이 그어진다(.tt)
+      inp.classList.add('tt');
+      li.prepend(Ui.chk('', r.done, on => { r.done = on; paint(); }));
+    }
     inp.id = 'ad-r-' + r.id;
     lab.htmlFor = inp.id;
     inp.value = r.text;
@@ -283,6 +333,7 @@ const Edit = (() => {
       s[key] = s[key].filter(x => x !== r);
       li.remove();
       names(key);
+      paint();
       LISTS[key].add.focus();
     });
     return li;
@@ -291,45 +342,117 @@ const Edit = (() => {
   function names(key) {
     const L = LISTS[key];
     Array.from(L.ul.children).forEach((li, i) => {
-      const t = li.children[1].value.trim(), n = L.word + ' ' + (i + 1);
-      li.children[0].textContent = n;
+      const inp = li.querySelector('input'), t = inp.value.trim(), n = L.word + ' ' + (i + 1);
+      li.querySelector('label').textContent = n;
       li.lastChild.setAttribute('aria-label', (t ? '"' + t + '"' : n) + ' 지우기');
+      if (L.chk) li.firstChild.setAttribute('aria-label', (t || n) + ' 완료');
     });
   }
   function drawRows(key) {
     LISTS[key].ul.textContent = '';
-    for (const r of s[key]) LISTS[key].ul.append(makeRow(key, r));
+    for (const r of s[key]) {
+      const li = makeRow(key, r);
+      LISTS[key].ul.append(li);
+      if (LISTS[key].chk) Ui.tick(li.firstChild, r.done); // 줄에 붙은 뒤라야 글에 줄이 그어진다
+    }
     names(key);
   }
+
+  // ── 할 일의 일정 알약과 맡은이 칩 ── 열 때마다 자료에서 새로 만든다. 맡은이는 시트의 프로필에서만 나온다
+  function drawPicks() {
+    const d = Api.data ? Api.data.tabs : {};
+    const lk = $('ad-lk');
+    lk.textContent = '';
+    for (const o of [{ id: '', label: '없음' }].concat(linkOptions(d, today, s.link))) {
+      const lb = document.createElement('label'), r = document.createElement('input');
+      lb.className = 'pill';
+      r.type = 'radio'; r.name = 'ad-link'; r.className = 'sr'; r.value = o.id;
+      lb.append(r, o.label);
+      lk.append(lb);
+    }
+    const ow = $('ad-ow');
+    ow.textContent = '';
+    for (const p of (d.프로필 || []).filter(p => !p.지움)) {
+      const b = document.createElement('button'), av = document.createElement('span');
+      b.type = 'button'; b.className = 'chip'; b.dataset.id = p.id;
+      av.className = 'av';
+      av.setAttribute('aria-hidden', 'true');
+      Ui.face(av, p.이름, p.사진);
+      b.append(av, p.이름);
+      ow.append(b);
+    }
+  }
+  $('ad-lk').addEventListener('change', e => { if (s) { s.link = e.target.value; paint(); } });
+  $('ad-ow').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b || !s) return;
+    const id = b.dataset.id;
+    s.owners = s.owners.includes(id) ? s.owners.filter(x => x !== id) : s.owners.concat(id);
+    paint();
+  });
   for (const key of Object.keys(LISTS)) {
     LISTS[key].add.addEventListener('click', () => {
       if (!s) return;
       const r = { id: newId(), text: '' };
       s[key].push(r);
+      if (LISTS[key].chk) r.done = false;
       const li = makeRow(key, r);
       LISTS[key].ul.append(li);
       names(key);
-      li.children[1].focus();
+      paint();
+      li.querySelector('input').focus();
     });
   }
 
   // ── 저장 ──
   // save 요청의 tabs(설계서 6절). 일정 한 줄과 딸린 줄들이 한 번에 간다.
+  // 수정이면 바뀐 칸만 싣는다(서로 다른 칸을 고친 두 사람의 것이 둘 다 남게, 설계서 5절). 바뀐 것이 없으면 null.
   function tabs() {
-    const k = s.kind, d = s.dates[k], name = s.name.trim();
-    if (k === '할일') return { 항목: [{ id: s.id, 종류: '할일', 내용: name, 일정id: '', 기한: d.a }] };
-    const out = { 일정: [{ id: s.id, 종류: k, 이름: name, 날짜: d.a, 끝날: k === '행사' ? d.b : '', 시간: k === '회의' && s.timeSet ? hm() : '', 장소: s.place.trim() }] };
-    // 딸린 줄: 행사는 할 일, 회의는 사안. 빈 줄은 뺀다
-    const kids = (k === '행사' ? s.todos : s.issues).filter(r => r.text.trim())
-      .map(r => ({ id: r.id, 종류: k === '행사' ? '할일' : '사안', 내용: r.text.trim(), 일정id: s.id }));
-    if (kids.length) out.항목 = kids;
-    return out;
+    const k = s.kind, d = s.dates[k], name = s.name.trim(), o = s.orig;
+    const only = now => { // 새 줄은 다 싣고, 있는 줄은 달라진 칸만
+      if (!o) return Object.assign({ id: s.id }, now);
+      const ch = {};
+      for (const c of Object.keys(now)) if (c !== '종류' && (o[c] || '') !== now[c]) ch[c] = now[c];
+      return Object.keys(ch).length ? Object.assign({ id: s.id }, ch) : null;
+    };
+    let main, kids, extra;
+    if (k === '할일') {
+      // 맡은이는 고른 차례가 아니라 사람으로 견준다(껐다 켜도 바뀐 것이 아니게)
+      const same = o && [...new Set(s.owners)].sort().join(',') === (o.맡은이 ? o.맡은이.split(',').sort().join(',') : '');
+      main = only({ 종류: '할일', 내용: name, 일정id: s.link, 기한: d.a, 맡은이: same ? o.맡은이 : s.owners.join(',') });
+      kids = s.checks;
+      extra = { 종류: '할일', 일정id: '', 부모id: s.id };
+    } else {
+      main = only({ 종류: k, 이름: name, 날짜: d.a, 끝날: k === '행사' ? d.b : o ? o.끝날 || '' : '', 시간: k === '회의' && s.timeSet ? hm() : k === '회의' || !o ? '' : o.시간 || '', 장소: s.place.trim() });
+      kids = k === '행사' ? s.todos : s.issues;
+      extra = { 종류: k === '행사' ? '할일' : '사안', 일정id: s.id };
+    }
+    // 딸린 줄(행사의 할 일 · 회의의 사안 · 할 일의 체크리스트). 빈 새 줄은 뺀다.
+    // 있던 줄을 지우거나 비우면 지움, 글을 고치면 내용만, 체크리스트 완료를 바꾸면 끝냄만.
+    const was = new Map(s.origKids.map(r => [r.id, r]));
+    const items = [];
+    for (const r of kids) {
+      const t = r.text.trim(), before = was.get(r.id);
+      was.delete(r.id);
+      if (!before) { if (t) items.push(Object.assign({ id: r.id, 내용: t }, extra, extra.부모id ? { 끝냄: r.done ? today : '' } : {})); continue; }
+      if (!t) { items.push({ id: r.id, 지움: '1' }); continue; }
+      const ch = {};
+      if (t !== before.내용) ch.내용 = t;
+      if (extra.부모id && r.done !== !!before.끝냄) ch.끝냄 = r.done ? today : '';
+      if (Object.keys(ch).length) items.push(Object.assign({ id: r.id }, ch));
+    }
+    for (const id of was.keys()) items.push({ id, 지움: '1' });
+    const out = {};
+    if (main && k !== '할일') out.일정 = [main];
+    const rows = (main && k === '할일' ? [main] : []).concat(items);
+    if (rows.length) out.항목 = rows;
+    return Object.keys(out).length ? out : null;
   }
   // 저장 뒤 판에 한 줄 더: 회의는 날짜(없으면 "날짜 미정"), 맡은이 없는 할 일은 "함께 하는 일"
   function doneSub() {
     const d = s.dates[s.kind];
     if (s.kind === '회의') return (pickLabel('회의', d.a, '', today) || '날짜 미정') + (s.timeSet ? ' · ' + fmtTime(hm()) : '');
-    if (s.kind === '할일') return '함께 하는 일로 저장했어요';
+    if (s.kind === '할일' && !s.owners.length) return '함께 하는 일로 저장했어요';
     return '';
   }
   function toastOn(on) { flag($('ad-tst'), 'on', on); $('ad-tst').setAttribute('aria-hidden', !on); }
@@ -352,7 +475,8 @@ const Edit = (() => {
   $('ad-re').addEventListener('click', () => { if (s && !s.busy) send(); });
 
   function send() {
-    const mine = s;
+    const mine = s, t = tabs();
+    if (!t) return finish(); // 수정에서 바뀐 것이 없으면 보내지 않고 닫는다
     Ui.buzz();
     s.busy = true;
     s.cal = false;
@@ -360,19 +484,24 @@ const Edit = (() => {
     toastOn(false);
     say('저장하고 있어요');
     paint();
-    Api.save(tabs()).then(r => {
+    Api.save(t).then(r => {
       if (s !== mine) { if (!r.ok) Ui.failed(); return; } // 기다리는 사이 판을 닫았다
       s.busy = false;
       if (!r.ok) { toastOn(true); say('저장하지 못했어요'); paint(); return; }
-      s.saved = true;
-      const sub = doneSub();
-      put($('ad-ds'), sub);
-      $('ad-ds').hidden = !sub;
-      $('ad-done').classList.add('on');
-      say('저장했어요');
-      paint();
-      doneT = setTimeout(() => Ui.close(sheet), 1500);
+      finish();
     });
+  }
+  // "저장했어요"를 잠깐 보이고 온 화면으로 돌아간다
+  function finish() {
+    s.saved = true;
+    const sub = doneSub();
+    put($('ad-ds'), sub);
+    $('ad-ds').hidden = !sub;
+    $('ad-done').classList.add('on');
+    $('ad-done').setAttribute('aria-hidden', 'false');
+    say('저장했어요');
+    paint();
+    doneT = setTimeout(() => Ui.close(sheet), 1500);
   }
 
   $('ad-x').addEventListener('click', () => Ui.close(sheet));

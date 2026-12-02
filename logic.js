@@ -584,6 +584,18 @@ function fromHm(hm) {
   return { ap: H >= 12 ? 1 : 0, h: H % 12 || 12, m: M - M % 10 };
 }
 
+// ── L7. 할 일의 "일정" 알약 (P9) ──────────────────────
+// 예정된 행사(끝날까지)와 회의(날짜 미정 포함)를 가까운 순으로. 날짜 미정 회의는 끝에.
+// 이름표는 행사는 이름, 회의는 '리더회의 12월 6일'. keepId(수정하는 할 일의 지금 일정)는 지났어도 넣는다. [{ id, label }]
+function linkOptions(data, today, keepId) {
+  const soon = r => r.종류 === '행사' ? !!r.날짜 && endOf(r) >= today : !r.날짜 || r.날짜 >= today;
+  const key = r => (r.날짜 || '9999') + (r.시간 || '');
+  return alive(data).일정
+    .filter(r => soon(r) || r.id === keepId)
+    .sort((a, b) => key(a).localeCompare(key(b)))
+    .map(r => ({ id: r.id, label: r.종류 === '회의' && r.날짜 ? r.이름 + ' ' + fmtMD(r.날짜) : r.이름 }));
+}
+
 // Node 시험에서만 쓰인다. 브라우저에서는 <script>로 읽어 전역 함수가 된다.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -592,6 +604,6 @@ if (typeof module !== 'undefined') {
     alive, homeSections, dueTodayCount, eventsOf, eventTerms, meetingGroups, dayItems, monthGrid, yearRows,
     pastEvents, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
-    addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm,
+    addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
   };
 }
