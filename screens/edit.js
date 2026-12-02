@@ -126,7 +126,7 @@ const Edit = (() => {
     // 날짜(할 일은 기한)
     const d = s.dates[k], val = pickLabel(k, d.a, d.b, today), v = $('ad-dt-v');
     put($('ad-dt-l'), isT ? '기한' : '날짜');
-    put(v, val || (isT ? '기한을 골라 주세요' : isM ? '날짜 미정' : '날짜를 골라 주세요'));
+    put(v, val || (isT ? '기한 없음' : isM ? '날짜 미정' : '날짜를 골라 주세요'));
     v.className = val ? '' : 'ph';
     const dateErr = f.dateBad && s.tried;
     $('ad-dt-e').hidden = !dateErr;
@@ -243,6 +243,10 @@ const Edit = (() => {
     put($('ad-hint'), hint);
     $('ad-hint').hidden = !hint;
     $('ad-cd').disabled = !dr.a;
+    // 날짜 지우기: 회의·할 일에서 지울 날짜가 있을 때만
+    const x = $('ad-dt-x');
+    put(x, s.kind === '할일' ? '기한 지우기' : '날짜 지우기');
+    x.parentNode.hidden = s.kind === '행사' || !(dr.a || s.dates[s.kind].a);
   }
   grid.addEventListener('click', e => {
     const b = e.target.closest('.dn');
@@ -265,6 +269,14 @@ const Edit = (() => {
     s.dates[s.kind] = s.draft;
     s.cal = false;
     Ui.buzz();
+    paint();
+    dt.focus();
+  });
+  // 비우면 수정 모드에서는 빈 값이 바뀐 칸으로 간다(tabs의 only)
+  $('ad-dt-x').addEventListener('click', () => {
+    s.dates[s.kind] = none();
+    s.draft = none();
+    s.cal = false;
     paint();
     dt.focus();
   });
