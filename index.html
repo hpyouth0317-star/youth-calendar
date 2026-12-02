@@ -38,11 +38,66 @@
       <section class="sec"><div class="gl panel"><p class="empty">준비하고 있어요</p></div></section>
     </main>
 
-    <!-- 처음 들어오기 자리. 기기 열쇠가 없으면 이리로 온다. 속은 P3에서 채운다. -->
-    <section class="scr" data-screen="enter" aria-labelledby="enter-title" hidden>
-      <h1 id="enter-title" class="scr-h"></h1>
-      <p id="enter-note" class="note" role="status" hidden></p>
-    </section>
+    <!-- 처음 들어오기(screens/enter.js). 여섯 장이 옆으로 밀리며 바뀐다. 기기 열쇠가 없으면 이리로 온다. -->
+    <div class="enter" data-screen="enter" hidden>
+      <section class="scr cur" id="e-pick" aria-labelledby="e-pick-t">
+        <h1 id="e-pick-t" class="scr-h" tabindex="-1">누가 쓰시나요?</h1>
+        <p id="e-pick-s" class="scr-p">내 프로필을 골라 주세요</p>
+        <p id="e-note" class="note" role="status" hidden></p>
+        <ul id="e-skel" class="pfs" aria-hidden="true" hidden><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li></ul>
+        <div id="e-fail" class="e-fail" role="status" hidden><p class="empty">프로필을 불러오지 못했어요</p><button type="button" id="e-reload" class="btn2">다시 불러오기</button></div>
+        <ul id="e-list" class="pfs" hidden></ul>
+      </section>
+
+      <section class="scr right" id="e-pin" aria-labelledby="e-pin-h">
+        <button type="button" class="back" data-back>‹ 프로필</button>
+        <span id="e-pin-cv" class="cv s64" aria-hidden="true"></span>
+        <h1 id="e-pin-h" class="pin-h" tabindex="-1"></h1>
+        <p id="e-msg" class="msg" aria-live="polite"><span class="l1"></span><span class="l2" hidden></span></p>
+        <div id="e-lock" class="lock" role="img" aria-label="잠김" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/></svg></div>
+        <div id="e-dots" class="dots" role="img" aria-label="0자리 눌림, 4자리 중"><i></i><i></i><i></i><i></i></div>
+        <div id="e-pad" class="pad"><button type="button" class="key">1</button><button type="button" class="key">2</button><button type="button" class="key">3</button><button type="button" class="key">4</button><button type="button" class="key">5</button><button type="button" class="key">6</button><button type="button" class="key">7</button><button type="button" class="key">8</button><button type="button" class="key">9</button><span class="key blank"></span><button type="button" class="key">0</button><button type="button" class="key del" aria-label="지우기">지우기</button></div>
+      </section>
+
+      <section class="scr wide right" id="e-code" aria-labelledby="e-code-t">
+        <button type="button" class="back" data-back>‹ 프로필</button>
+        <h1 id="e-code-t" class="scr-t" tabindex="-1">초대코드를 넣어 주세요</h1>
+        <p class="scr-s">프로필을 처음 만들 때만 필요해요. 리더에게 받은 코드를 넣어 주세요.</p>
+        <form id="e-code-f" class="contents">
+          <label for="e-cd" class="lbl">초대코드</label>
+          <div id="e-cd-w"><input id="e-cd" class="field code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" aria-describedby="e-cdm"></div>
+          <p id="e-cdm" class="fmsg err-t" aria-live="polite"></p>
+          <button type="submit" id="e-cd-go" class="go" disabled>다음</button>
+        </form>
+      </section>
+
+      <section class="scr wide right" id="e-name" aria-labelledby="e-name-t">
+        <button type="button" class="back" data-back>‹ 뒤로</button>
+        <h1 id="e-name-t" class="scr-t" tabindex="-1">프로필 이름</h1>
+        <p class="scr-s">앱에서 보일 이름이에요.</p>
+        <label for="e-nm" class="lbl">이름</label>
+        <input id="e-nm" class="field" type="text" autocomplete="off" maxlength="8" aria-describedby="e-nmm">
+        <p id="e-nmm" class="fmsg err-t" aria-live="polite"></p>
+        <button type="button" id="e-nm-go" class="go" disabled>다음</button>
+      </section>
+
+      <section class="scr wide right" id="e-photo" aria-labelledby="e-photo-t">
+        <button type="button" class="back" data-back>‹ 뒤로</button>
+        <h1 id="e-photo-t" class="scr-t" tabindex="-1">프로필 사진</h1>
+        <p class="scr-s tight">고르지 않으면 이름 글자로 보여요.</p>
+        <div class="pv-w"><span id="e-pv" class="cv s112" role="img"></span></div>
+        <div id="e-anis" class="anis" role="group" aria-label="사진 고르기"></div>
+        <p id="e-phm" class="fmsg c err-t" aria-live="polite"></p>
+        <button type="button" id="e-ph-go" class="go">다음</button>
+      </section>
+
+      <section class="scr mid right" id="e-done" aria-labelledby="e-done-h">
+        <span class="ok" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <h1 id="e-done-h" class="done-h" tabindex="-1"></h1>
+        <p class="done-p">이 기기에서는 다음부터<br>비밀번호를 묻지 않고 바로 열려요.</p>
+        <button type="button" id="e-start" class="go end">시작하기</button>
+      </section>
+    </div>
 
     <!-- 함께 쓰는 부품(ui.js): + 단추와 되돌리기 알림 -->
     <button type="button" id="fab" class="fab" aria-label="새로 추가" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -73,11 +128,19 @@
       <button type="button" id="ask-no" class="bigb gb press" data-first>취소</button>
     </div>
   </section>
+  <!-- 처음 들어오기의 사진 올리기 판 -->
+  <section id="e-up" class="as up" role="dialog" aria-modal="true" aria-labelledby="e-up-t" tabindex="-1">
+    <span class="handle" aria-hidden="true"></span>
+    <h2 id="e-up-t" class="up-h">내 사진 올리기</h2>
+    <div class="up-b"><label class="ubtn"><input id="e-file" class="offs" type="file" accept="image/*">사진 고르기</label></div>
+    <button type="button" id="e-up-no" class="txtb">취소</button>
+  </section>
 </div>
 
 <!-- 모듈을 쓰지 않는다. 차례대로 읽는다: 날짜 셈 → 서버 → 화면 틀 → (화면 파일들은 ui.js 뒤에) -->
 <script src="logic.js"></script>
 <script src="api.js"></script>
 <script src="ui.js"></script>
+<script src="screens/enter.js"></script>
 </body>
 </html>

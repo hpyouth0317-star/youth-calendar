@@ -289,6 +289,21 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   document.addEventListener('pointercancel', up);
   document.addEventListener('click', e => { if (performance.now() < eatUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
 
+  // ── 프로필 동그라미 ── face(요소, 이름, 사진 칸 값). 사진 칸은 a1~a8(동물), 올린 사진(JPEG 글자), 빈칸(설계서 4절).
+  // 동물은 그림 + 바탕색, 올린 사진은 #111 바탕, 없으면 강조색 동그라미에 이름 앞 두 글자.
+  const animals = { a1: ['강아지', '#E9D3B8'], a2: ['고양이', '#DCE0E7'], a3: ['오리', '#FFEFA8'], a4: ['너구리', '#E2DAF3'], a5: ['호랑이', '#FFD8BC'], a6: ['사자', '#CFE2FF'], a7: ['토끼', '#FFD7E4'], a8: ['곰', '#D5ECD8'] };
+  function face(f, name, photo) {
+    const a = /^a[1-8]$/.test(photo) && animals[photo], jpeg = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo || '');
+    f.textContent = '';
+    f.style.background = a ? a[1] : jpeg ? '#111' : '';
+    if (a || jpeg) {
+      const img = new Image();
+      img.alt = '';
+      img.src = a ? 'avatars/' + photo + '.png' : photo;
+      f.append(img);
+    } else f.textContent = Array.from(String(name || '')).slice(0, 2).join('');
+  }
+
   // ── 접기와 나눔 단추 ── 접기는 <button class="fh" aria-expanded aria-controls="칸 id"> + <div class="fold" id><div>…</div></div>.
   // 나눔 단추는 <div class="seg"><span class="thumb"></span><button aria-pressed>…</button>×2</div>. 화면은 click을 따로 듣는다.
   function seg(s, i) {
@@ -306,17 +321,10 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     if (b) seg(b.parentNode, Array.from(b.parentNode.querySelectorAll('button')).indexOf(b));
   });
 
-  // ── P1 임시 화면 ── 화면 파일이 같은 이름으로 걸면 덮인다(홈은 P5, 처음 들어오기는 P3).
+  // ── P1 임시 화면 ── screens/home.js가 같은 이름으로 걸면 덮인다(P5).
   screen('home', {
     render(d) {
       $('home-note').textContent = '받아 둔 자료: 일정 ' + d.tabs.일정.length + '개 · 항목 ' + d.tabs.항목.length + '개';
-    },
-  });
-  screen('enter', {
-    show(p) {
-      $('enter-title').textContent = Api.hasLink() ? '누가 쓰시나요?' : '카톡에 올린 링크로 다시 열어 주세요';
-      $('enter-note').textContent = p.note || '';
-      $('enter-note').hidden = !p.note;
     },
   });
 
@@ -331,7 +339,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
 
   return {
     screen, go, render, current: () => cur,
-    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, confirm, seg,
+    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, confirm, seg, face, animals,
   };
 })();
 
