@@ -512,6 +512,10 @@ html,body{overscroll-behavior:none}
 /* 상세 창에 띄운 카드 테 */
 .cards .card.sel{box-shadow:var(--rim),0 0 0 2px var(--acc),var(--lift-sm)}
 .cards .card.hot.sel{box-shadow:var(--rim),inset 0 0 0 1.5px var(--acc),0 0 0 3px #FFFFFF,0 0 0 5px var(--acc),var(--lift-sm)}
+/* 행사·회의 탭 카드(.csw)와 회의록 카드(.mcw)도 같은 테. 밀기 줄(li.sw)은 앞면을 잘라 내므로 테는 앞면이 아니라 li 제 그림자로 단다(제 그림자는 잘리지 않는다) */
+.sw.csw.sel:not(.gone){box-shadow:0 0 0 2px var(--acc),var(--lift-sm)}
+.sw.csw.sel:not(.gone):has(.hot){box-shadow:0 0 0 3px #FFFFFF,0 0 0 5px var(--acc),var(--lift-sm)}
+.sw.mcw.sel:not(.gone):not(.off){box-shadow:var(--rim),0 0 0 2px var(--acc),var(--lift-sm)}
 }
 @keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hs.mnp.swap>*{animation:none}

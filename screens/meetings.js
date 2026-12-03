@@ -61,6 +61,7 @@
     li.querySelector('.mtag').hidden = !wait.has(r.id); // 오늘 회의는 예정 카드에 있어도 끝난 회의다
     li.querySelector('.ci').setAttribute('aria-label', '예정된 회의 ' + r.이름 + ', ' + w + ', ' + (soon ? x.days + '일 남음' : '오늘') + ', ' + meta + (wait.has(r.id) ? ', 회의록 없음' : '') + ', 자세히 보기');
     acts(li, r.이름 + ' ' + when(r));
+    li.classList.toggle('sel', Ui.pane() === $('mtp') && MeetingPage.current() === r.id); // 900 위 상세 창에 띄운 카드에 테
   }
 
   // ── 회의록 카드 ── sync는 row.id로 짝짓는다. 회의록의 열쇠는 회의id
@@ -84,6 +85,7 @@
     li.inert = !x.hit;
     li.querySelector('.mcb').setAttribute('aria-label', name + ', ' + first + ', 회의록 보기');
     acts(li, name + ' 회의록');
+    li.classList.toggle('sel', Ui.pane() === $('mnp') && MinutePage.current() === mt.id);
   }
   function drawMinutes(d) {
     const s = q.value.trim(), hits = new Set(searchMinutes(d.tabs, s).map(x => x.row.회의id));

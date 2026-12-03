@@ -370,6 +370,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     const a = document.activeElement;
     if (a && a !== document.body && !p.contains(a)) p._back = a;
     first(p).focus({ preventScroll: true });
+    render(); // 목록이 상세 창에 띄운 카드에 테(.sel)를 옮겨 단다(닫을 때는 close가 다시 그린다)
   }
   // 상세 창의 내용을 다른 상세로 바꿀 때: 나가는 것은 미끄러지지 않고 바로 사라지고(유리 너머로 겹쳐 비치지 않게),
   // 들어오는 것은 창 자리에 그대로 서서 내용만 살짝 떠오른다(.swap). 한 프레임 뒤에 움직임을 되돌려 둔다

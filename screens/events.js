@@ -1,7 +1,7 @@
 'use strict';
 // 행사 탭(설계서 7절 ⑤, 시안 M-events · 구성 P-events). 제목 옆 해 단추(임기 해), [예정 | 종료], 카드.
 // 고르기는 logic.js(eventsOf · eventTerms · termOf). 예정에서 가장 가까운 카드는 틴트 유리(.hot).
-// 카드를 누르면 행사 상세, 밀면 수정·지우기(Ui.swRow). 해·예정/종료를 바꾸면 목록이 살짝 사라졌다 떠오른다(.swap.out).
+// 카드를 누르면 행사 상세(900 위는 상세 창에 띄운 카드에 테 .sel), 밀면 수정·지우기(Ui.swRow). 해·예정/종료를 바꾸면 목록이 살짝 사라졌다 떠오른다(.swap.out).
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -36,6 +36,7 @@
     put(li.querySelector('.nm'), r.이름);
     put(li.querySelector('.dt'), date);
     f.firstChild.setAttribute('aria-label', r.이름 + ', ' + date + ', ' + (up ? left : '종료') + ', 자세히 보기');
+    li.classList.toggle('sel', Ui.pane() === $('evp') && EventPage.current() === r.id); // 900 위 상세 창에 띄운 카드에 테
     li.querySelector('.edit').setAttribute('aria-label', r.이름 + ' 수정');
     li.querySelector('.del').setAttribute('aria-label', r.이름 + ' 지우기');
   }
