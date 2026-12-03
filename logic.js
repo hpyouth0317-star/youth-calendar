@@ -561,6 +561,16 @@ function minuteMeeting(data, date, name) {
   return m ? m.id : '';
 }
 
+// 끝난 회의: 날짜가 오늘이거나 지났다(날짜 미정·앞으로의 회의는 아직). 2026-12-03 사용자: 따로 칸을 두지 않고 날짜로 끝남을 나타낸다.
+// 회의록을 저장할 때 끝나지 않은 회의면 "끝난 회의로 등록할까요?"를 묻고, 네면 날짜를 오늘로 옮긴다.
+const meetingDone = (m, today) => !!m.날짜 && m.날짜 <= today;
+
+// 회의록을 기다리는 회의: 끝났는데 회의록이 없는 회의, 오래된 것부터(회의 탭 맨 위 줄 · 꼬리표 "회의록 없음").
+function awaitingMinutes(data, today) {
+  const d = alive(data), has = new Set(d.회의록.map(r => r.회의id));
+  return d.일정.filter(r => r.종류 === '회의' && meetingDone(r, today) && !has.has(r.id)).sort(byDate);
+}
+
 // 회의록 본문을 문단으로: 빈 줄로 나누고 앞뒤 빈칸을 뗀다(문단 안의 줄바꿈은 둔다).
 function paras(text) {
   return String(text || '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/).map(s => s.trim()).filter(Boolean);
@@ -800,6 +810,6 @@ if (typeof module !== 'undefined') {
     pastEvents, pastMeetings, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
     addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
-    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteLink, minuteMeeting, paras, firstLine, fmtFull,
+    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteLink, minuteMeeting, meetingDone, awaitingMinutes, paras, firstLine, fmtFull,
   };
 }

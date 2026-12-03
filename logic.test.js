@@ -860,3 +860,14 @@ test('minuteMeeting: 같은 날·같은 이름이고 회의록이 없는 회의�
   assert.equal(L.minuteMeeting(data, '2026-12-13', '리더회의'), '', '행사는 아님');
   assert.equal(L.minuteMeeting(data, '2026-11-30', '신리더회의'), '', '날짜가 다름');
 });
+
+test('meetingDone · awaitingMinutes: 끝난 회의와 회의록을 기다리는 회의', () => {
+  const data = { 일정: [mt('a', '오늘 회의', '2026-12-03'), mt('b', '지난 회의', '2026-11-29', { 시간: '13:30' }), mt('c', '더 지난 회의', '2026-11-15'), mt('d', '앞으로', '2026-12-06'), mt('e', '미정', ''),
+    mt('f', '지운 회의', '2026-11-01', { 지움: 'x' }), ev('g', '행사', '2026-11-20'), mt('h', '회의록 지움', '2026-11-22')],
+    항목: [], 회의록: [{ 회의id: 'b', 본문: '있음', 지움: '' }, { 회의id: 'h', 본문: '지운 것', 지움: 'x' }] };
+  const t = '2026-12-03';
+  assert.equal(L.meetingDone(data.일정[0], t), true, '오늘 회의는 끝난 회의');
+  assert.equal(L.meetingDone(data.일정[3], t), false);
+  assert.equal(L.meetingDone(data.일정[4], t), false, '날짜 미정은 아직');
+  assert.deepEqual(L.awaitingMinutes(data, t).map(r => r.id), ['c', 'h', 'a']);
+});

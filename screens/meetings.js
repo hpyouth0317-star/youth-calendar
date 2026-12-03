@@ -4,6 +4,8 @@
 // 더 있으면 그 아래 줄) → 종료된 회의 줄(최근 것이 위). 고르기는 logic.js(meetingGroups). 누르면 회의 상세(MeetingPage.open), 밀면 수정·지우기.
 // 회의록 쪽: 찾기 칸(logic.js searchMinutes, 적는 대로 맞지 않는 카드가 접힌다) · 카드(날짜·제목·본문 첫 줄). 누르면 회의록 페이지(MinutePage.open),
 // 밀면 수정·지우기. 지우기는 회의록 줄의 지움(4초 되돌리기)이고 회의는 남는다.
+// 회의록 없음(2026-12-03 사용자 결정): 끝났는데 회의록이 없는 회의(logic.js awaitingMinutes)는 줄·카드에 꼬리표 "회의록 없음",
+// 회의 쪽 맨 위에 "회의록을 기다리는 회의 n개"(누르면 가장 오래된 것부터 회의 상세).
 // + 단추: 회의 쪽은 종류 "회의"가 골라진 추가 판, 회의록 쪽은 새 회의록(MinutePage.edit → 회의록 쓰기·수정).
 
 (() => {
@@ -12,7 +14,7 @@
   const segEl = $('mt-seg'), panes = [$('mt-pm'), $('mt-pr')], tbdL = $('mt-tbd'), nextL = $('mt-next'), upL = $('mt-up'), pastL = $('mt-past');
   const mlist = $('mn-list'), q = $('mn-q');
   let side = 0; // 0 회의 · 1 회의록. 앱을 켠 동안은 기억한다
-  let today = todayYmd();
+  let today = todayYmd(), wait = new Set(); // 회의록을 기다리는 회의 id
 
   const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const when = r => r.날짜 ? fmtRangeY(r.날짜, '', today) : '날짜 미정';
@@ -26,7 +28,7 @@
   // ── 회의 줄(날짜 미정 · 예정의 둘째부터 · 종료) ──
   function makeRow(x) {
     const id = x.row.id, li = Ui.swRow('', () => Edit.open({ id }), () => del(id));
-    li.lastChild.innerHTML = '<button type="button" class="mrow"><span class="mtx"><span class="mtt"></span><span class="mst"></span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+    li.lastChild.innerHTML = '<button type="button" class="mrow"><span class="mtx"><span class="mtt"></span><span class="mst"></span></span><span class="mtag" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>회의록 없음</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
     li.lastChild.firstChild.addEventListener('click', () => MeetingPage.open(id));
     return li;
   }
@@ -34,7 +36,8 @@
     const r = x.row, w = full ? at(r) : when(r);
     put(li.querySelector('.mtt'), r.이름);
     put(li.querySelector('.mst'), w);
-    li.querySelector('.mrow').setAttribute('aria-label', r.날짜 ? w + ' ' + r.이름 + ', 자세히 보기' : r.이름 + ', 날짜 미정, 사안 ' + x.issues + '개, 자세히 보기');
+    li.querySelector('.mtag').hidden = !wait.has(r.id);
+    li.querySelector('.mrow').setAttribute('aria-label', (r.날짜 ? w + ' ' + r.이름 : r.이름 + ', 날짜 미정, 사안 ' + x.issues + '개') + (wait.has(r.id) ? ', 회의록 없음' : '') + ', 자세히 보기');
     acts(li, r.이름 + ' ' + when(r));
   };
 
@@ -44,7 +47,7 @@
     li.classList.add('csw');
     const f = li.lastChild;
     f.classList.add('cfront', 'card', 'hot');
-    f.innerHTML = '<button type="button" class="ci mci"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="nm"></span><span class="sub dt"></span><span class="meta"></span></button>';
+    f.innerHTML = '<button type="button" class="ci mci"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="nm"></span><span class="sub dt"></span><span class="meta"></span><span class="mtag" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>회의록 없음</span></button>';
     f.firstChild.addEventListener('click', () => MeetingPage.open(id));
     return li;
   }
@@ -55,7 +58,8 @@
     put(li.querySelector('.nm'), r.이름);
     put(li.querySelector('.dt'), w);
     put(li.querySelector('.meta'), meta);
-    li.querySelector('.ci').setAttribute('aria-label', '예정된 회의 ' + r.이름 + ', ' + w + ', ' + (soon ? x.days + '일 남음' : '오늘') + ', ' + meta + ', 자세히 보기');
+    li.querySelector('.mtag').hidden = !wait.has(r.id); // 오늘 회의는 예정 카드에 있어도 끝난 회의다
+    li.querySelector('.ci').setAttribute('aria-label', '예정된 회의 ' + r.이름 + ', ' + w + ', ' + (soon ? x.days + '일 남음' : '오늘') + ', ' + meta + (wait.has(r.id) ? ', 회의록 없음' : '') + ', 자세히 보기');
     acts(li, r.이름 + ' ' + when(r));
   }
 
@@ -93,7 +97,11 @@
   function draw(d) {
     today = todayYmd();
     main.classList.remove('wait');
-    const g = meetingGroups(d.tabs, today);
+    const g = meetingGroups(d.tabs, today), aw = awaitingMinutes(d.tabs, today);
+    wait = new Set(aw.map(r => r.id));
+    $('mt-wait').hidden = !aw.length;
+    put($('mt-wt'), '회의록을 기다리는 회의 ' + aw.length + '개');
+    waitFirst = aw.length ? aw[0].id : '';
     Ui.sync(tbdL, g.tbd, makeRow, fillRow(false), Ui.fold);
     $('mt-tbdf').classList.toggle('shut', !g.tbd.length); // 마지막 줄이 접히는 동안 머리와 판도 함께 접힌다
     Ui.sync(nextL, g.upcoming.slice(0, 1), makeCard, fillCard, Ui.fold);
@@ -118,6 +126,8 @@
     side = i;
     showSide();
   });
+  let waitFirst = '';
+  $('mt-wait').addEventListener('click', () => { if (waitFirst) MeetingPage.open(waitFirst); });
   q.addEventListener('input', () => { Ui.shut(); if (Api.data) drawMinutes(Api.data); });
   showSide();
 

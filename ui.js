@@ -357,8 +357,18 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     $('ask-ok').textContent = ok || '지우기';
     return new Promise(res => open($('ask'), v => res(v === true)));
   }
+  // 두 갈래 물음(네·아니오). 같은 확인 창을 단추 둘 가로(아니오 왼쪽 · 네 오른쪽)로 쓴다. 'yes' · 'no', 닫으면(Esc·바깥) null
+  function ask(title, desc, yes, no) {
+    const a = $('ask');
+    $('ask-t').textContent = title;
+    $('ask-d').textContent = desc || '';
+    $('ask-ok').textContent = yes;
+    $('ask-no').textContent = no;
+    a.classList.add('two');
+    return new Promise(res => open(a, v => { a.classList.remove('two'); $('ask-no').textContent = '취소'; res(v === true ? 'yes' : v === 'no' ? 'no' : null); }));
+  }
   $('ask-ok').addEventListener('click', () => close($('ask'), true));
-  $('ask-no').addEventListener('click', () => close($('ask')));
+  $('ask-no').addEventListener('click', () => close($('ask'), 'no'));
 
   // ── 손짓: 줄 밀기와 판 끌기 ──
   let sd = null; // 끌고 있는 판
@@ -508,7 +518,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
 
   return {
     screen, go, render, current: () => cur, watch: f => watchers.push(f),
-    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, seg, face, animals,
+    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, ask, seg, face, animals,
     detail, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold, onView, keyboard,
   };
 })();

@@ -1,7 +1,7 @@
 /* 청년부 달력: 공통 값과 앱 틀 (P1).
    값의 출처는 시안 M-home(5안 우윳빛 유리 + 2026-12-02 리뷰 반영)과 설계서 8절이다.
    시안에 층층이 쌓인 규칙(G → 5안 → M → 리뷰)을 마지막에 이기는 값만 남겨 옮겼다. 값은 바꾸지 않는다.
-   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑥-7 알림 창·프로필 창 ⑥-8 추가·수정 ⑥-9 빠른 찾기 … ⑥-16 달력 탭 ⑥-17 회의록 쓰기·수정 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
+   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑥-7 알림 창·프로필 창 ⑥-8 추가·수정 ⑥-9 빠른 찾기 … ⑥-16 달력 탭 ⑥-17 회의록 쓰기·수정 ⑥-18 회의 상세 회의록 칸 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
    새 부품의 규칙은 ⑦ 앞에 넣고, ⑦의 세 묶음에는 줄만 더한다. 투명도 줄이기가 파일 맨 뒤여야
    대비 높이기와 함께 켜도 흰 불투명 면이 이긴다. */
 
@@ -1147,6 +1147,33 @@ html,body{overscroll-behavior:none}
 .ta.bad:focus-visible{box-shadow:inset 0 0 0 2px var(--err)}
 .fe.top{margin:0 0 8px}
 
+/* ⑥-18 회의 상세의 회의록 칸 · 회의록 없음 표시 (2026-12-03 사용자 결정). 시안이 없어 같은 화면의 재료를 다시 쓴다:
+   적는 칸은 회의록 쓰기의 .ta, 미리 보기는 할 일 판과 같은 유리 판(.evp-lw, 안 8)에 안쪽 단추(동심 모서리 --r-in-panel),
+   꼬리표·안내는 틴트 면(--tint) + 강조색 글 + 연필(색에만 기대지 않게 글과 아이콘을 함께). 확인 창 두 갈래(.as.two)는 아니오 왼쪽 · 네 오른쪽 */
+.mtp-mh{margin:0}
+.mtp-ta{min-height:180px;margin-top:16px}
+.mtp-sv{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:12px}
+.mtp-sv .cnt{margin:0;flex:1 1 auto}
+.mtp-sv .save:not([hidden]){animation:fd 240ms ease}
+.mtp-mp{margin:8px 8px 0;font-size:15px;line-height:1.6;color:var(--ink);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mtp-mb{display:flex;gap:8px;margin-top:12px}
+.mtp-b{flex:1 1 0;min-height:44px;border:0;border-radius:var(--r-in-panel);font:600 15px 'Pretendard',system-ui,sans-serif;cursor:pointer}
+.mwl{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:12px;padding:0 14px;border:0;border-radius:22px;background:var(--tint);color:var(--acc);font:600 14px 'Pretendard',system-ui,sans-serif;cursor:pointer}
+.mtag{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:12px;background:var(--tint);color:var(--acc);font-size:12px;font-weight:600;white-space:nowrap}
+.ci .mtag{margin-top:8px}
+.mwait{display:flex;align-items:center;gap:12px;width:calc(100% - var(--sp-x) * 2);min-height:52px;margin:0 var(--sp-x) var(--sp-sec);padding:0 16px;border:0;border-radius:var(--r-panel);font:600 15px 'Pretendard',system-ui,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
+.mwait .pen{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--tint);color:var(--acc)}
+.mwt{flex:1 1 auto;min-width:0}
+.as.two .as-btns{flex-direction:row-reverse}
+.as.two .bigb{flex:1 1 0}
+.as.two .bigb.danger{background:var(--acc);color:#FFFFFF;box-shadow:var(--fill-sh)}
+@media (min-width:640px){
+.mwait{width:100%;margin:0 0 var(--sp-sec)}
+}
+@media (min-width:640px) and (hover:hover){
+.mwait:hover{background:rgba(255,255,255,.7)}
+}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -1242,6 +1269,7 @@ html,body{overscroll-behavior:none}
 .mlink:hover{background:#FFFFFF}
 .mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .mcw:hover{background:#FFFFFF}
+.mwait:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}
@@ -1258,6 +1286,7 @@ html,body{overscroll-behavior:none}
 .mlink:hover{background:#FFFFFF}
 .mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .mcw:hover{background:#FFFFFF}
+.mwait:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}

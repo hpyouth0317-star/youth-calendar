@@ -153,6 +153,8 @@
       <div class="panes">
         <div id="mt-pm" class="pane l">
           <div class="sk ev-sk mt-sk" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+          <!-- 끝났는데 회의록이 없는 회의가 있으면 맨 위 한 줄. 누르면 가장 오래된 것부터 회의 상세 -->
+          <button type="button" id="mt-wait" class="press gl mwait" hidden><span class="pen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span id="mt-wt" class="mwt"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <div id="mt-tbdf" class="fold tbdf shut"><div>
             <section class="mt-g" aria-labelledby="mt-tbd-h"><h2 id="mt-tbd-h" class="sh">날짜 미정</h2><ul id="mt-tbd" class="gl todos"></ul></section>
           </div></div>
@@ -305,7 +307,7 @@
     </div>
   </section>
   <!-- 회의 상세(screens/meeting.js, 시안 M-meeting · 구성 P-meeting). 행사 상세와 같은 틀(.sheet.hs.evp): 폰은 한 장, 640~900은 밀려 나오는 판, 900 위는 상세 창.
-       위 막대 "‹ 회의" · 작은 제목 · "수정" → 이름, 날짜·시간·남은 날 → 사안(접기) → 할 일(접기, 진행 막대) → 회의록 줄 → 회의 지우기 -->
+       위 막대 "‹ 회의" · 작은 제목 · "수정" → 이름, 날짜·시간·남은 날(회의록이 없으면 안내 한 줄) → 사안(접기) → 회의록(그 자리에서 적기) → 회의 지우기 -->
   <section id="mtp" class="sheet hs evp mtp" role="dialog" aria-modal="true" aria-labelledby="mtp-t">
     <div id="mtp-b" class="evp-b">
       <div id="mtp-nav" class="evp-nav">
@@ -316,6 +318,8 @@
       <header class="evp-hd">
         <h2 id="mtp-t" class="evp-t mtp-t"></h2>
         <p class="evp-d"><span id="mtp-w"></span><span id="mtp-dw"> · <strong id="mtp-dd" class="mtp-dd"></strong></span></p>
+        <!-- 끝났는데 회의록이 없으면 한 줄 안내. 누르면 아래 회의록 칸으로 -->
+        <button type="button" id="mtp-wait" class="mwl" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>회의록을 아직 적지 않았어요</button>
       </header>
       <section class="evp-s mt-s">
         <h3 class="evp-mh"><button type="button" class="fh" aria-expanded="true" aria-controls="mtp-if"><span>사안</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
@@ -327,18 +331,19 @@
           </div>
         </div></div>
       </section>
-      <section class="evp-s mt-s">
-        <h3 class="evp-mh"><button type="button" class="fh" aria-expanded="true" aria-controls="mtp-tf"><span>할 일</span><span id="mtp-cnt" class="evp-mc"><strong id="mtp-dc"></strong> / <span id="mtp-tot"></span></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
-        <div id="mtp-tf" class="fold"><div>
-          <div id="mtp-bar" class="bar mtp-bar" role="progressbar" aria-label="할 일 진행" aria-valuemin="0"><i></i></div>
-          <div class="gl evp-lw">
-            <p id="mtp-tnone" class="empty" hidden>아직 할 일이 없어요</p>
-            <ul id="mtp-tl" class="evp-l" aria-label="할 일"></ul>
-            <button type="button" id="mtp-tadd" class="addrow"><span class="ap" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>할 일 더하기</button>
-          </div>
-        </div></div>
+      <!-- 회의록(2026-12-03 사용자 결정: 할 일 묶음 대신). 없으면 그 자리에서 적는 칸 + 저장(적은 글이 있을 때만 보인다),
+           있으면 첫 몇 줄 미리 보기 + "회의록 보기"·"수정" -->
+      <section class="evp-s mt-s" aria-labelledby="mtp-mh">
+        <h3 id="mtp-mh" class="evp-h mtp-mh">회의록</h3>
+        <div id="mtp-mv" class="gl evp-lw mtp-mv" hidden>
+          <p id="mtp-mp" class="mtp-mp"></p>
+          <div class="mtp-mb"><button type="button" id="mtp-mo" class="press gb mtp-b">회의록 보기</button><button type="button" id="mtp-me" class="press gb mtp-b">수정</button></div>
+        </div>
+        <div id="mtp-mw" class="mtp-mw" hidden>
+          <textarea id="mtp-mt" class="ta mtp-ta" placeholder="회의에서 나온 이야기를 적어 주세요" aria-labelledby="mtp-mh" aria-describedby="mtp-mc"></textarea>
+          <div class="mtp-sv"><span id="mtp-mc" class="cnt" hidden></span><button type="button" id="mtp-ms" class="save press" hidden>저장</button></div>
+        </div>
       </section>
-      <div class="evp-s"><button type="button" id="mtp-mn" class="press gl mlink" hidden><span id="mtp-ml" class="mlk-l"></span><span id="mtp-ms" class="mlk-s"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <div class="evp-s"><button type="button" id="mtp-del" class="press evp-del">회의 지우기</button></div>
     </div>
   </section>
