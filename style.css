@@ -1117,8 +1117,16 @@ html,body{overscroll-behavior:none}
 @media (min-width:640px){
 .cl-nav,.cl-wk,.legend,.cl-day,.cl-yl,.cl-yn{margin-left:0;margin-right:0}
 .cl-p{padding:0}
-/* 상세 창이 없거나 접혀 본문이 넓어져도 달력은 이 폭까지만(칸 높이는 그대로라 넓으면 납작해진다). 제목과 같은 왼쪽에 선다 */
-#cl-view{max-width:720px}
+/* 상세 창이 없거나 접혀 본문이 넓어져도 달력은 720까지만(칸 높이는 그대로라 넓으면 납작해진다). 제목과 같은 왼쪽에 선다.
+   본문이 넉넉하면(840 이상: 1024 위에서 상세 창이 없을 때) 그날 목록을 달력 오른쪽 열(360)로 옮긴다. 좁아지면 지금처럼 위아래.
+   셈은 본문 폭(@container)으로 한다(상세 창을 펴고 접으면 같은 창 너비에서도 본문 폭이 바뀐다) */
+#cl-view{max-width:1112px;container-type:inline-size}
+#cl-mo,#cl-yr{max-width:720px}
+}
+@container (min-width:840px){
+#cl-mo{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto auto auto 1fr;column-gap:32px}
+#cl-mo>*{grid-column:1}
+#cl-mo>.cl-day{grid-column:2;grid-row:1/-1;margin-top:16px}
 }
 @media (min-width:640px) and (hover:hover){
 .lrow:hover{background:rgba(255,255,255,.5)}
