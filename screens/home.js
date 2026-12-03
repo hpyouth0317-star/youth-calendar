@@ -5,7 +5,7 @@
 // 넓은 화면에서는 같은 판이 오른쪽에서 밀려 나오거나(640~900) 오른쪽 상세 창에 뜬다(900 위, Ui.detail).
 // Api.save·saveLater는 곧바로 render를 부른다. 목록은 Ui.sync가 id로 있는 요소를 찾아 고쳐 쓴다.
 // 종(.bell-b)과 프로필 동그라미(.me-b)를 누르면 열리는 창은 screens/notice.js · profile.js가 맡는다.
-// 판의 "행사 전체 보기"는 행사 상세(screens/event.js, EventPage.open)로 간다.
+// 판의 "행사 상세 보기"는 행사 상세(screens/event.js, EventPage.open)로 간다(900 위 상세 창에서도 보인다).
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -139,8 +139,14 @@
     paneLabel();
   });
   $('hs-x').addEventListener('click', () => Ui.close(sheet));
-  // 행사 전체 보기: 판을 닫고 행사 상세로(폰은 판이 내려간 뒤 상세가 밀려 들어온다)
-  $('hs-all').addEventListener('click', () => { const id = evId; Ui.close(sheet); EventPage.open(id); });
+  // 행사 상세 보기: 판을 닫고 행사 상세로(폰은 판이 내려간 뒤 상세가 밀려 들어온다).
+  // 900 위는 상세 창 내용만 바꾼다. 상세를 닫으면 초점이 그 행사 카드로 돌아오게 먼저 카드에 둔다
+  $('hs-all').addEventListener('click', () => {
+    const id = evId, c = cards.querySelector('[data-id="' + id + '"] .ev');
+    if (!Ui.wide()) Ui.close(sheet);
+    else if (c) c.focus({ preventScroll: true });
+    EventPage.open(id);
+  });
   $('h-meet-b').addEventListener('click', e => MeetingPage.open(e.currentTarget.dataset.id)); // 다음 회의 → 회의 상세
 
   // 프로필 동그라미: 탭 화면마다 맨 윗줄에 있다(.me-b). 어느 화면이 보이든 자료가 바뀌면 함께 고친다
