@@ -65,7 +65,7 @@
       const r = findItem(id);
       if (r) Ui.removed(r.내용, { 항목: [{ id, 지움: '1' }] });
     });
-    const f = li.lastChild;
+    const f = li.querySelector('.front');
     f.append(Ui.chk('', false, on => flip(id, on)));
     f.insertAdjacentHTML('beforeend', '<span class="tx"><span class="tt"></span><span class="st"></span></span><span class="due"></span>');
     return li;

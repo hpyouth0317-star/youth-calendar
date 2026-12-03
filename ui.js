@@ -200,8 +200,9 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     if (t) t.classList.toggle('on', on);
   }
 
-  // ── 밀어서 수정·지우기 ── swRow(이름, 수정할 일, 지울 일)는 <li class="sw">를 돌려준다. 앞면은 li.lastChild.
+  // ── 밀어서 수정·지우기 ── swRow(이름, 수정할 일, 지울 일)는 <li class="sw">를 돌려준다. 앞면은 li.querySelector('.front').
   // 손가락을 1:1로 따라오고, 끝에서 버티고, 놓는 속도까지 보아 열지 닫을지 정한다. 열린 줄은 하나뿐이다.
+  // 640 위(마우스·태블릿)는 밀기 대신 줄 끝 "···"(.more, 44px)가 같은 단추를 작은 떠 있는 창(#rm)에 띄운다(M-wide). 폰은 "···"를 숨긴다.
   // 단추 폭이 다른 줄(회의 상세의 사안: 할 일로 만들기 104 + 지우기 76)은 li._open에 열린 폭을 적는다
   const OPEN = 152; // 단추 둘(76px씩)
   const width = sw => sw._open || OPEN;
@@ -219,10 +220,15 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   function swRow(name, edit, del) {
     const li = document.createElement('li');
     li.className = 'sw';
-    li.innerHTML = '<div class="acts"><button type="button" class="act edit">수정</button><button type="button" class="act del">지우기</button></div><div class="front"></div>';
-    const [e, d] = li.firstElementChild.children;
+    li.innerHTML = '<div class="acts"><button type="button" class="act edit">수정</button><button type="button" class="act del">지우기</button></div><div class="front"></div>'
+      + '<button type="button" class="more" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>';
+    const [e, d] = li.firstElementChild.children, m = li.lastChild;
     e.setAttribute('aria-label', name + ' 수정');
     d.setAttribute('aria-label', name + ' 지우기');
+    m.setAttribute('aria-label', name + ' 더 보기');
+    // 화면은 그린 뒤에 지우기 이름표("… 지우기")를 단다. "···" 이름표("… 더 보기")도 따라 고친다
+    new MutationObserver(() => m.setAttribute('aria-label', d.getAttribute('aria-label').replace(/ 지우기$/, '') + ' 더 보기')).observe(d, { attributeFilter: ['aria-label'] });
+    m.addEventListener('click', () => menu(li, m));
     // 누른 뒤에는 초점을 풀어 줄이 열린 채 남지 않게 한다
     e.addEventListener('click', () => { e.blur(); shut(li); edit(); });
     d.addEventListener('click', () => { d.blur(); shut(li); del(); });
@@ -302,11 +308,34 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     b.setAttribute('aria-expanded', 'true');
     open(p, v => { p._from = null; b.setAttribute('aria-expanded', 'false'); if (onClose) onClose(v); });
   }
+  // 줄 메뉴(#rm)는 아래로 넘치면 단추 위(6px)로 연다
   function place(p) {
-    const r = p._from.getBoundingClientRect();
-    p.style.setProperty('--top', r.bottom + 6 + 'px');
+    const r = p._from.getBoundingClientRect(), h = p.offsetHeight, up = p === rm && r.bottom + 6 + h > root.clientHeight - 12;
+    p.style.setProperty('--top', (up ? r.top - 6 - h : r.bottom + 6) + 'px');
     p.style.setProperty('--x', root.clientWidth - r.right + 'px');
-    p.style.transformOrigin = (r.left + r.width / 2 - p.offsetLeft).toFixed(1) + 'px -12px';
+    p.style.transformOrigin = (r.left + r.width / 2 - p.offsetLeft).toFixed(1) + 'px ' + (up ? h + 12 : -12) + 'px';
+  }
+  // 줄 끝 "···" 메뉴: 그 줄의 단추(.act: 수정·지우기, 회의 상세 사안은 할 일로 만들기·지우기)를 같은 글·이름표로 옮겨 단다.
+  // 고르면 창을 닫고(초점은 "···"로 돌아온다) 그 단추를 누른다. 지워서 줄이 접히면 초점은 이웃 줄의 "···"로
+  const rm = $('rm');
+  function menu(li, b) {
+    const box = rm.firstElementChild;
+    box.textContent = '';
+    for (const a of li.querySelectorAll('.act')) {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'prow' + (a.classList.contains('del') ? ' warn' : '');
+      x.textContent = a.textContent;
+      x.setAttribute('aria-label', a.getAttribute('aria-label'));
+      x.addEventListener('click', () => close(rm, () => {
+        a.click();
+        const to = [li.nextElementSibling, li.previousElementSibling].find(n => n && !n.classList.contains('gone') && n.querySelector('.more'));
+        if (li.classList.contains('gone') && to) to.querySelector('.more').focus({ preventScroll: true });
+      }));
+      box.append(x);
+    }
+    rm.setAttribute('aria-label', b.getAttribute('aria-label'));
+    pop(rm, b, v => { if (typeof v === 'function') v(); });
   }
   // 창 너비가 바뀌면 떠 있는 창을 단추 아래로 다시 붙인다. 상세 창이 펼쳐지며 본문이 줄어드는 움직임(560ms)이 끝난 뒤에 한 번 더
   let placeT = 0;
@@ -372,7 +401,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     for (const f of again) f();
     render();
   });
-  mqTab.addEventListener('change', render);
+  mqTab.addEventListener('change', () => { shut(openRow); render(); }); // 640 위는 밀지 않는다(열린 줄은 닫는다)
 
   // ── 키보드 ── 휴대폰 키보드가 올라오면 보이는 높이(visualViewport)가 준다. onView(f)로 그때마다 f(vv)를 부른다.
   const vv = window.visualViewport, viewFns = [];
@@ -468,7 +497,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
       sd = { p: g.closest('.sheet'), y0: e.clientY, y: 0, h: [stamp(e.clientY)], id: e.pointerId };
       try { g.setPointerCapture(e.pointerId); } catch (er) {}
       for (const x of [sd.p, home, scrim]) x.classList.add('drag');
-    } else if (f) {
+    } else if (f && !mqTab.matches) { // 640 위는 "···"
       rd = { sw: f.parentNode, f, x0: e.clientX, y0: e.clientY, base: f.parentNode._x || 0, on: false, h: [stamp(e.clientX)], id: e.pointerId };
     }
   });

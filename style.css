@@ -527,16 +527,12 @@ html,body{overscroll-behavior:none}
 .fab .fl{display:block}
 .scrl{padding:36px 40px 48px}
 }
-/* 마우스: 카드는 살짝 떠오르고, 할 일 줄에 올리면 수정·지우기가 오른쪽에 나타난다(손가락 밀기와 같은 단추) */
+/* 마우스: 카드는 살짝 떠오르고 줄은 옅게 밝아진다. 수정·지우기는 줄 끝 "···"(아래 ⑥-19) */
 @media (min-width:640px) and (hover:hover){
 .card:hover:not(:active){transform:translateY(-2px)}
 .tab:not(.on):hover{background:rgba(255,255,255,.5)}
 .hm:hover{background:rgba(255,255,255,.7)}
 .todos .front:hover{background:rgba(255,255,255,.4)}
-.todos .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
-.todos .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
-.todos .act.edit{background:var(--tint)}
-.todos>.sw:hover>.acts{clip-path:none !important}
 }
 
 /* ⑥-7 알림 창·프로필 창 (P6). 출처는 M-home(.notif · .rdot · .bell-ic · .prow · .pv)과 M-wide(.notif 자리·너비)의 마지막에 이기는 값.
@@ -830,10 +826,6 @@ html,body{overscroll-behavior:none}
 @media (min-width:640px) and (hover:hover){
 .csw .cfront:hover{background:rgba(255,255,255,.7);transform:none}
 .csw .cfront.hot:hover{background:var(--hot-bg)}
-.csw .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
-.csw .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
-.csw .act.edit{background:var(--tint)}
-.evs>.csw:hover>.acts{clip-path:none !important}
 }
 
 /* ⑥-11 행사 상세 (P11). 출처는 M-event의 마지막에 이기는 값(인라인 style은 클래스로). 위 막대 .navbar → .evp-nav,
@@ -896,10 +888,6 @@ html,body{overscroll-behavior:none}
 @media (min-width:640px) and (hover:hover){
 .addrow:hover{color:var(--ink)}
 .evp-l .front:hover{background:rgba(255,255,255,.8)}
-.evp-l .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
-.evp-l .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
-.evp-l .act.edit{background:var(--tint)}
-.evp-l>.sw:hover>.acts{clip-path:none !important}
 }
 
 /* ⑥-12 가져오기 판 (P12). 출처는 M-add · M-event의 아래 판(.as) 마지막에 이기는 값. 이름이 겹치는 것만 바꿨다:
@@ -1013,12 +1001,6 @@ html,body{overscroll-behavior:none}
 /* 빠른 찾기에서 고른 사안: 잠깐 틴트로 짚어 준다(색만 바뀐다) */
 .sw.pick .front{animation:pick 1600ms ease}
 @keyframes pick{from,40%{background:var(--tint)}}
-@media (min-width:640px) and (hover:hover){
-/* 마우스를 올리면 나타나는 수정·지우기 줄의 빈 곳(왼쪽 흐림 띠·틈)은 누름을 아래 카드·줄로 흘려보낸다.
-   좁은 카드(768의 행사·회의 카드)는 가운데를 눌러도 띠에 막혀 열리지 않았다 */
-.acts{pointer-events:none}
-.act{pointer-events:auto}
-}
 
 /* ⑥-15 회의록 (P15). 출처는 M-meetings의 회의록 쪽과 M-minute의 마지막에 이기는 값(인라인 style은 클래스로). 이름이 겹치는 것만 바꿨다:
    카드 .mcard → .mcw(공용 밀기 줄 .sw를 덧입는다), 넘김 띠 .strip → .mnp-strip, 한 장 .pg → .mpg, 아래 단추 .nav · .navpair → .mnp-nv · .mnp-pair.
@@ -1071,10 +1053,6 @@ html,body{overscroll-behavior:none}
 .mnp-pair{left:var(--pad-pane);right:var(--pad-pane)}
 }
 @media (min-width:640px) and (hover:hover){
-.mlist .acts{align-items:center;gap:8px;padding:0 16px 0 40px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95) 32px)}
-.mlist .act{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font-size:14px}
-.mlist .act.edit{background:var(--tint)}
-.mlist>.sw:hover>.acts{clip-path:none !important}
 .mcw:hover{background:rgba(255,255,255,.7)}
 .mn-b:hover{background:rgba(255,255,255,.5)}
 }
@@ -1182,6 +1160,23 @@ html,body{overscroll-behavior:none}
 .mwait:hover{background:rgba(255,255,255,.7)}
 }
 
+/* ⑥-19 줄 끝 "···" (2026-12-03 사용자 결정, 모양은 M-wide의 .more). 640 위(마우스·태블릿)는 밀기 대신 줄 끝 44px "···"가
+   그 줄의 단추를 작은 떠 있는 창(#rm, 알림 창과 같은 유리 · 자리 셈 · 덮개)에 띄운다. 밀어서 드러나던 단추(.acts)는 숨긴다(Tab도 건너뛴다).
+   카드(.csw)는 오른쪽 위, 나머지 줄은 오른쪽 가운데. 폰은 "···"와 창을 그리지 않는다(밀기 그대로) */
+.more,.rmn{display:none}
+@media (min-width:640px){
+.acts{display:none}
+.sw>.more{position:absolute;z-index:1;top:50%;right:8px;margin-top:-22px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:none;color:var(--ink2);cursor:pointer;transition:background 200ms ease,color 200ms ease}
+.sw.csw>.more{top:12px;right:12px;margin-top:0}
+.sw:not(.csw)>.front{padding-right:56px}
+.more[aria-expanded="true"]{background:var(--tint);color:var(--acc)}
+.notif.rmn{display:block;width:200px;padding:var(--pad-pop)}
+}
+@media (min-width:640px) and (hover:hover){
+.more:hover{background:rgba(255,255,255,.7);color:var(--ink)}
+.more[aria-expanded="true"]:hover{background:var(--tint);color:var(--acc)}
+}
+
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){
 .sky .b{animation:none}
@@ -1272,11 +1267,10 @@ html,body{overscroll-behavior:none}
 .lrow:hover{background:#FFFFFF}
 .note,.field,.btn2,.pv-in{background:#FFFFFF}
 .card.hot{background:var(--tint-solid)}
-.todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
-.mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .mcw:hover{background:#FFFFFF}
 .mwait:hover{background:#FFFFFF}
+.more:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}
@@ -1288,11 +1282,10 @@ html,body{overscroll-behavior:none}
 .lrow:hover{background:#FFFFFF}
 .note,.field,.btn2,.pv-in{background:#FFFFFF}
 .card.hot{background:var(--tint-solid)}
-.todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
-.mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .mcw:hover{background:#FFFFFF}
 .mwait:hover{background:#FFFFFF}
+.more:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}

@@ -19,14 +19,14 @@
       if (r) Ui.removed(r.이름, { 일정: [{ id, 지움: '1' }] });
     });
     li.classList.add('csw');
-    const f = li.lastChild;
+    const f = li.querySelector('.front');
     f.classList.add('cfront', 'card');
     f.innerHTML = '<button type="button" class="ci"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="endp">종료</span><span class="nm"></span><span class="sub dt"></span></button>';
     f.firstChild.addEventListener('click', () => EventPage.open(id));
     return li;
   }
   function fillCard(li, x) {
-    const r = x.row, up = mode === '예정', soon = x.days > 0, f = li.lastChild;
+    const r = x.row, up = mode === '예정', soon = x.days > 0, f = li.querySelector('.front');
     const date = fmtRange(r.날짜, r.끝날), left = soon ? x.days + '일 남음' : '오늘';
     f.classList.toggle('hot', !!x.hot);
     li.querySelector('.dd').hidden = !up;

@@ -28,8 +28,8 @@
   // ── 회의 줄(날짜 미정 · 예정의 둘째부터 · 종료) ──
   function makeRow(x) {
     const id = x.row.id, li = Ui.swRow('', () => Edit.open({ id }), () => del(id));
-    li.lastChild.innerHTML = '<button type="button" class="mrow"><span class="mtx"><span class="mtt"></span><span class="mst"></span></span><span class="mtag" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>회의록 없음</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
-    li.lastChild.firstChild.addEventListener('click', () => MeetingPage.open(id));
+    li.querySelector('.front').innerHTML = '<button type="button" class="mrow"><span class="mtx"><span class="mtt"></span><span class="mst"></span></span><span class="mtag" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>회의록 없음</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+    li.querySelector('.front').firstChild.addEventListener('click', () => MeetingPage.open(id));
     return li;
   }
   const fillRow = full => (li, x) => {
@@ -45,7 +45,7 @@
   function makeCard(x) {
     const id = x.row.id, li = Ui.swRow('', () => Edit.open({ id }), () => del(id));
     li.classList.add('csw');
-    const f = li.lastChild;
+    const f = li.querySelector('.front');
     f.classList.add('cfront', 'card', 'hot');
     f.innerHTML = '<button type="button" class="ci mci"><span class="dd"><span class="num"></span><span class="sub u">일 남음</span></span><span class="nm"></span><span class="sub dt"></span><span class="meta"></span><span class="mtag" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>회의록 없음</span></button>';
     f.firstChild.addEventListener('click', () => MeetingPage.open(id));
@@ -71,8 +71,8 @@
       if (m) Ui.removed(m.이름, { 회의록: [{ 회의id: id, 지움: '1' }] }, '"' + m.이름 + '" 회의록을 지웠어요');
     });
     li.classList.add('gl', 'mcw');
-    li.lastChild.innerHTML = '<button type="button" class="mcb"><span class="mdt"></span><span class="mtl"></span><span class="mfl"></span></button>';
-    li.lastChild.firstChild.addEventListener('click', () => MinutePage.open(id));
+    li.querySelector('.front').innerHTML = '<button type="button" class="mcb"><span class="mdt"></span><span class="mtl"></span><span class="mfl"></span></button>';
+    li.querySelector('.front').firstChild.addEventListener('click', () => MinutePage.open(id));
     return li;
   }
   function fillMin(li, x) {

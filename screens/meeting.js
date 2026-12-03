@@ -34,7 +34,7 @@ const MeetingPage = (() => {
     const mk = li.querySelector('.edit');
     mk.className = 'act mk';
     mk.textContent = '할 일로 만들기';
-    li.lastChild.innerHTML = '<span class="itx"><span class="tt h2l"></span><span class="made" hidden><svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.4l3 3 6-6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>할 일로 만듦</span>'
+    li.querySelector('.front').innerHTML = '<span class="itx"><span class="tt h2l"></span><span class="made" hidden><svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.4l3 3 6-6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>할 일로 만듦</span>'
       + '<button type="button" class="mline" aria-expanded="false"><span class="mt"><span class="sr">결론: </span><span class="mv"></span></span></button>'
       + '<button type="button" class="memo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>결론 적기</button>'
       + '<label class="sr"></label><input class="memo-in" type="text" maxlength="500" placeholder="예: 금토일로 정함" hidden></span>';

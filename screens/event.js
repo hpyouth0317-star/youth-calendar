@@ -27,7 +27,7 @@ const EventPage = (() => {
       const r = Api.data.tabs.항목.find(t => t.id === id);
       if (r) Ui.removed(r.내용, { 항목: [{ id, 지움: '1' }] });
     });
-    const f = li.lastChild;
+    const f = li.querySelector('.front');
     f.append(Ui.chk('', false, on => flip(id, on)));
     f.insertAdjacentHTML('beforeend', '<span class="tx"><span class="tt"></span><span class="due"></span><span class="sr"></span></span><span class="av1" aria-hidden="true"></span>');
     if (fresh.has(id)) { // 가져온 줄: 판이 내려간 뒤 하나씩 톡 들어온다
