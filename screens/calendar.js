@@ -122,6 +122,7 @@
       h.className = 'sh';
       h.textContent = g.year + '년 ' + g.month + '월';
       ul.className = 'gl cl-lk';
+      ul.setAttribute('role', 'list'); // 사파리는 점 없는 목록을 목록으로 읽지 않는다(몇 개인지 알리지 않음)
       for (const r of g.events) {
         const li = document.createElement('li');
         li.innerHTML = '<button type="button" class="lrow"><span class="lt cl-yt" aria-hidden="true"></span><span class="cl-yd" aria-hidden="true"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';

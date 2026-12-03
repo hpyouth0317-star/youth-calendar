@@ -123,6 +123,7 @@ const EventPage = (() => {
     if (already) { // 이미 떠 있으면 내용만 바꾼다(900 위에서 다른 행사로 바꿀 때는 살짝 떠오른다)
       if (was !== id) { page.classList.remove('swap'); void page.offsetWidth; page.classList.add('swap'); }
       Ui.paneShut(false);
+      Ui.into(page);
       return;
     }
     const modal = !Ui.wide();

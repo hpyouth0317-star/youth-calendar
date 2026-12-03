@@ -29,6 +29,7 @@
     <div class="sky" aria-hidden="true"><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span></div>
 
     <!-- 화면은 data-screen 이름으로 가린다(ui.js). 한 번에 하나만 보인다. 속은 화면 조각(P3~)이 채운다. -->
+    <!-- 목록(ul)에는 role="list"를 단다. 사파리는 점 없는 목록을 목록으로 읽지 않아 몇 개인지 알리지 않는다 -->
     <!-- 홈(screens/home.js). 처음 받을 때(.wait)는 빈 유리 자리(.sk)만 옅게 깜박인다 -->
     <main class="scrl wait" data-screen="home" hidden>
       <header class="hd">
@@ -54,14 +55,14 @@
         <h2 class="sh wo" aria-hidden="true">예정된 행사</h2>
         <div class="sk sk-cards" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
         <div id="h-ev-none" class="gl panel" hidden><p class="empty">예정된 행사가 없어요</p></div>
-        <ul id="h-cards" class="cards" hidden></ul>
+        <ul role="list" id="h-cards" class="cards" hidden></ul>
       </section>
       <section class="sec" aria-labelledby="h-todo-h">
         <h2 id="h-todo-h" class="sh">할 일</h2>
         <div class="sk gl sk-rows" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
         <div id="h-td-none" class="gl panel" hidden><p class="empty">할 일이 없어요</p></div>
         <p id="h-alldone" class="alldone" role="status" hidden>이번 주 할 일을 모두 완료했어요</p>
-        <ul id="h-todos" class="gl todos" hidden></ul>
+        <ul role="list" id="h-todos" class="gl todos" hidden></ul>
       </section>
       <div class="sk sec" aria-hidden="true"><span class="skel sk-meet"></span></div>
       <section id="h-meet" class="sec" aria-label="다음 회의" hidden>
@@ -99,8 +100,8 @@
             <h2 id="cl-dh" class="sh"></h2>
             <div class="cl-ls">
               <span class="sk skel cl-sk1" aria-hidden="true"></span><span class="sk skel cl-sk2" aria-hidden="true"></span>
-              <ul id="cl-links" class="gl cl-lk" aria-label="행사와 회의" hidden></ul>
-              <ul id="cl-tds" class="gl todos" aria-label="마감 할 일" hidden></ul>
+              <ul role="list" id="cl-links" class="gl cl-lk" aria-label="행사와 회의" hidden></ul>
+              <ul role="list" id="cl-tds" class="gl todos" aria-label="마감 할 일" hidden></ul>
               <div id="cl-none" class="gl panel" hidden><p class="empty">이날은 일정이 없어요</p></div>
             </div>
           </section>
@@ -131,7 +132,7 @@
       </header>
       <section id="ev-box" class="sec swap" aria-label="예정된 행사">
         <div class="sk ev-sk" aria-hidden="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
-        <ul id="ev-list" class="evs"></ul>
+        <ul role="list" id="ev-list" class="evs"></ul>
         <div id="ev-none" class="gl panel" hidden><p class="empty"><span id="ev-nt"></span><small id="ev-ns">+ 로 행사를 더해 보세요</small></p></div>
       </section>
     </main>
@@ -156,17 +157,17 @@
           <!-- 끝났는데 회의록이 없는 회의가 있으면 맨 위 한 줄. 누르면 가장 오래된 것부터 회의 상세 -->
           <button type="button" id="mt-wait" class="press gl mwait" hidden><span class="pen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span id="mt-wt" class="mwt"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5C6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <div id="mt-tbdf" class="fold tbdf shut"><div>
-            <section class="mt-g" aria-labelledby="mt-tbd-h"><h2 id="mt-tbd-h" class="sh">날짜 미정</h2><ul id="mt-tbd" class="gl todos"></ul></section>
+            <section class="mt-g" aria-labelledby="mt-tbd-h"><h2 id="mt-tbd-h" class="sh">날짜 미정</h2><ul role="list" id="mt-tbd" class="gl todos"></ul></section>
           </div></div>
           <section class="mt-g" aria-labelledby="mt-up-h">
             <h2 id="mt-up-h" class="sh">예정된 회의</h2>
-            <ul id="mt-next" class="evs"></ul>
-            <ul id="mt-up" class="gl todos" hidden></ul>
+            <ul role="list" id="mt-next" class="evs"></ul>
+            <ul role="list" id="mt-up" class="gl todos" hidden></ul>
             <div id="mt-none" class="gl panel" hidden><p class="empty">예정된 회의가 없어요<small>+ 로 회의를 더해 보세요</small></p></div>
           </section>
           <section class="mt-g" aria-labelledby="mt-past-h">
             <h2 id="mt-past-h" class="sh">종료된 회의</h2>
-            <ul id="mt-past" class="gl todos"></ul>
+            <ul role="list" id="mt-past" class="gl todos"></ul>
             <div id="mt-pnone" class="gl panel" hidden><p class="empty">종료된 회의가 없어요</p></div>
           </section>
         </div>
@@ -178,7 +179,7 @@
             <input id="mn-q" class="srch" type="search" enterkeyhint="search" spellcheck="false" placeholder="제목, 내용, 날짜로 찾기 (예: 11/29)">
           </div>
           <p id="mn-live" class="sr" role="status" aria-live="polite"></p>
-          <ul id="mn-list" class="mlist" aria-label="회의록"></ul>
+          <ul role="list" id="mn-list" class="mlist" aria-label="회의록"></ul>
           <p id="mn-none" class="empty mn-none" hidden></p>
         </div>
       </div>
@@ -192,7 +193,7 @@
         <p id="e-note" class="note" role="status" hidden></p>
         <ul id="e-skel" class="pfs" aria-hidden="true" hidden><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li><li class="sk-pf"><span class="skel"></span><span class="skel"></span></li></ul>
         <div id="e-fail" class="e-fail" role="status" hidden><p class="empty">프로필을 불러오지 못했어요</p><button type="button" id="e-reload" class="btn2">다시 불러오기</button></div>
-        <ul id="e-list" class="pfs" hidden></ul>
+        <ul role="list" id="e-list" class="pfs" hidden></ul>
       </section>
 
       <section class="scr right" id="e-pin" aria-labelledby="e-pin-h">
@@ -294,14 +295,14 @@
         <div id="evp-bar" class="bar" role="progressbar" aria-label="할 일 진행" aria-valuemin="0"><i></i></div>
         <div class="gl evp-lw">
           <p id="evp-none" class="empty" hidden>아직 할 일이 없어요</p>
-          <ul id="evp-l" class="evp-l" aria-labelledby="evp-th"></ul>
+          <ul role="list" id="evp-l" class="evp-l" aria-labelledby="evp-th"></ul>
           <button type="button" id="evp-add" class="addrow"><span class="ap" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>할 일 더하기</button>
         </div>
         <div id="evp-imw" class="evp-im" hidden><button type="button" id="evp-im" class="ghostb" aria-haspopup="dialog">지난 행사정보 가져오기</button></div>
       </section>
       <section id="evp-mn" class="evp-s" hidden>
         <h3 class="evp-mh"><button type="button" class="fh" aria-expanded="false" aria-controls="evp-mf"><span>관련 회의록</span><span id="evp-mc" class="evp-mc"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
-        <div id="evp-mf" class="fold shut"><div><ul id="evp-ml" class="gl evp-ml"></ul></div></div>
+        <div id="evp-mf" class="fold shut"><div><ul role="list" id="evp-ml" class="gl evp-ml"></ul></div></div>
       </section>
       <div class="evp-s"><button type="button" id="evp-del" class="press evp-del">행사 지우기</button></div>
     </div>
@@ -326,7 +327,7 @@
         <div id="mtp-if" class="fold"><div>
           <div class="gl evp-lw">
             <p id="mtp-inone" class="empty" hidden>아직 사안이 없어요</p>
-            <ul id="mtp-il" class="evp-l" aria-label="사안"></ul>
+            <ul role="list" id="mtp-il" class="evp-l" aria-label="사안"></ul>
             <button type="button" id="mtp-iadd" class="addrow"><span class="ap" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>사안 더하기</button>
           </div>
         </div></div>
@@ -395,7 +396,7 @@
       </div>
     </div>
     <div id="hs-body" class="hs-body">
-      <ul id="hs-list" class="hs-list"></ul>
+      <ul role="list" id="hs-list" class="hs-list"></ul>
       <div id="hs-none" class="hs-list" hidden><p class="empty">아직 할 일이 없어요</p></div>
     </div>
     <div class="hs-foot"><button type="button" id="hs-all" class="press gb hs-all">행사 전체 보기</button></div>
@@ -481,14 +482,14 @@
           <div id="ad-ev" class="fx"><div>
             <fieldset class="p32">
               <legend class="lb lgd">할 일</legend>
-              <ul id="ad-tds" class="ls clr"></ul>
+              <ul role="list" id="ad-tds" class="ls clr"></ul>
               <button type="button" id="ad-tds-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>할 일 더하기</button>
             </fieldset>
           </div></div>
           <div id="ad-is" class="fx"><div>
             <fieldset class="p32">
               <legend class="lb lgd">사안</legend>
-              <ul id="ad-iss" class="ls clr"></ul>
+              <ul role="list" id="ad-iss" class="ls clr"></ul>
               <button type="button" id="ad-iss-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>사안 더하기</button>
             </fieldset>
           </div></div>
@@ -504,7 +505,7 @@
           </fieldset>
           <div class="p32">
             <div class="ckh"><span id="ad-ck-l" class="lb">체크리스트</span><span id="ad-ck-n" class="ckn"></span></div>
-            <ul id="ad-cks" class="ls" aria-labelledby="ad-ck-l"></ul>
+            <ul role="list" id="ad-cks" class="ls" aria-labelledby="ad-ck-l"></ul>
             <button type="button" id="ad-cks-add" class="add press"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>항목 더하기</button>
           </div>
         </div></div>
@@ -579,7 +580,7 @@
     <p id="im-none" class="im-none" hidden></p>
     <div id="im-b" class="imb">
       <div class="im-all"><label for="im-all">모두 고르기</label><span class="swc"><input id="im-all" type="checkbox" role="switch"><span class="trk" aria-hidden="true"></span></span></div>
-      <ul id="im-l" class="im-l"></ul>
+      <ul role="list" id="im-l" class="im-l"></ul>
       <p id="im-note" class="im-note"></p>
     </div>
     <div id="im-pr" class="im-pr">
@@ -596,7 +597,7 @@
   <section id="nt" class="notif" role="dialog" aria-modal="true" aria-labelledby="nt-h" tabindex="-1">
     <div class="nt-hd"><h2 id="nt-h" class="nt-h">알림</h2><button type="button" id="nt-all" class="nt-all">모두 읽음</button></div>
     <p id="nt-none" class="empty" hidden>새 알림이 없어요</p>
-    <ul id="nt-list" class="nt-list"></ul>
+    <ul role="list" id="nt-list" class="nt-list"></ul>
   </section>
   <!-- 빠른 찾기(screens/find.js). 찾기 단추(.find-b) 아래로 떨어지는 같은 유리 창. 글 칸 · 종류 칩(결과에 있는 종류만) · 날짜순 결과 -->
   <section id="fd" class="notif fd" role="dialog" aria-modal="true" aria-label="찾기" tabindex="-1">
@@ -610,7 +611,7 @@
     </div>
     <div id="fd-k" class="fd-k" role="group" aria-label="종류" hidden></div>
     <p id="fd-live" class="sr" role="status" aria-live="polite"></p>
-    <div id="fd-b" class="fd-b"><p id="fd-msg" class="empty"></p><ul id="fd-list" class="fd-l"></ul></div>
+    <div id="fd-b" class="fd-b"><p id="fd-msg" class="empty"></p><ul role="list" id="fd-list" class="fd-l"></ul></div>
   </section>
   <section id="pf" class="notif pfp" role="dialog" aria-modal="true" aria-label="프로필" tabindex="-1">
     <div id="pf-menu">

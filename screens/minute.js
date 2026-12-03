@@ -124,6 +124,7 @@ const MinutePage = (() => {
     if (already) {
       if (was !== id) { page.classList.remove('swap'); void page.offsetWidth; page.classList.add('swap'); }
       Ui.paneShut(false);
+      Ui.into(page);
       return;
     }
     const modal = !Ui.wide();

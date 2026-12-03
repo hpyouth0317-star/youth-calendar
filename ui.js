@@ -255,8 +255,18 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     opened.push(p);
     p.classList.add('on');
     if (p.classList.contains('sheet')) pose(0); else cover(p).classList.add('on');
-    home.inert = true;
-    (p.querySelector('[data-first]') || p.querySelector('button, [href], input, textarea') || p).focus({ preventScroll: true });
+    lock();
+    first(p).focus({ preventScroll: true });
+  }
+  // 판 안 첫 초점 자리: data-first, 없으면 처음 보이는 단추·칸(너비에 따라 숨는 단추는 건너뛴다)
+  const shown = e => e.getClientRects().length > 0;
+  const first = p => [...p.querySelectorAll('[data-first]')].find(shown) || [...p.querySelectorAll('button, [href], input, textarea')].find(shown) || p;
+  // 판이 떠 있으면 뒤 화면과 900 위 오른쪽 상세 창(.home 밖에 있다)을 막는다. 키보드 초점이 판 밖으로 새지 않게
+  const HS = document.querySelectorAll('.hs');
+  function lock() {
+    const b = opened.length > 0;
+    home.inert = b;
+    for (const h of HS) h.inert = b && !opened.includes(h);
   }
   function close(p, value) {
     if (p === pane) { undetail(); render(); if (pane) cut(p, pane); return; } // 홈은 render에서 빈 상세 창에 행사 판을 다시 띄운다(900 위는 늘 펼침)
@@ -267,12 +277,19 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     p.style.transform = '';
     if (p.classList.contains('sheet')) pose(null);
     for (const c of [scrim2, catchEl]) if (!opened.some(o => !o.classList.contains('sheet') && cover(o) === c)) c.classList.remove('on');
-    home.inert = opened.length > 0;
+    lock();
     if (p._back && p._back.focus) p._back.focus({ preventScroll: true });
     if (p._onClose) p._onClose(value);
   }
   const top = () => opened[opened.length - 1];
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && opened.length) close(top()); });
+  // Esc: 맨 위 판을 닫는다. 판이 없고 초점이 900 위 상세 창 안이면 연 상세는 닫고, 홈의 행사 판(늘 펼침)은 두고 초점만 연 곳으로 돌린다
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (opened.length) return close(top());
+    if (!pane || !pane.contains(document.activeElement)) return;
+    if (pane._again) close(pane);
+    else if (pane._back && pane._back.isConnected) pane._back.focus({ preventScroll: true });
+  });
   scrim.addEventListener('click', () => close(top()));
   scrim2.addEventListener('click', () => close(top()));
   catchEl.addEventListener('click', () => close(top()));
@@ -302,8 +319,8 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   let pane = null; // 900 위에서 오른쪽 창에 떠 있는 상세
   // 640 아래는 아래 판, 640~900은 오른쪽에서 밀려 나오는 판(둘 다 open: 덮개·초점·Esc가 같고 모양만 다르다),
   // 900 위는 오른쪽 창(덮개 없이 늘 펼침, 뒤 화면을 막지 않는다).
-  // again을 주면 너비 구간이 바뀔 때 닫았다가 그 너비의 자리로 다시 연다(아래 move)
-  function detail(p, onClose, again) {
+  // again을 주면 너비 구간이 바뀔 때 닫았다가 그 너비의 자리로 다시 연다(아래 mqWide). quiet이면 초점을 옮기지 않는다(홈이 스스로 띄우는 행사 판)
+  function detail(p, onClose, again, quiet) {
     p._detail = true;
     p._again = again;
     if (!mqWide.matches) { p.setAttribute('aria-modal', 'true'); return open(p, onClose); }
@@ -315,6 +332,15 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     p.classList.add('on');
     root.classList.add('pane');
     if (old) cut(old, p);
+    lock();
+    if (!quiet) into(p);
+  }
+  // 900 위에서 상세 창에 띄운 상세로 초점을 옮긴다(키보드로 누른 뒤 본문 끝까지 Tab하지 않아도 되게). 닫히면 연 곳으로 돌아온다(undetail)
+  function into(p) {
+    if (pane !== p || !mqWide.matches) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && !p.contains(a)) p._back = a;
+    first(p).focus({ preventScroll: true });
   }
   // 상세 창의 내용을 다른 상세로 바꿀 때: 나가는 것은 미끄러지지 않고 바로 사라지고(유리 너머로 겹쳐 비치지 않게),
   // 들어오는 것은 창 자리에 그대로 서서 내용만 살짝 떠오른다(.swap). 한 프레임 뒤에 움직임을 되돌려 둔다
@@ -328,6 +354,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     const p = pane;
     if (!p) return;
     pane = null;
+    if (p.contains(document.activeElement) && p._back && p._back.isConnected) p._back.focus({ preventScroll: true });
     p.classList.remove('on');
     root.classList.remove('pane');
     if (p._onClose) p._onClose();
@@ -577,7 +604,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   return {
     screen, go, render, current: () => cur, watch: f => watchers.push(f),
     buzz, sound, soundOn, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, ask, seg, face, animals,
-    detail, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold, onView, keyboard,
+    detail, into, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold, onView, keyboard,
   };
 })();
 

@@ -117,11 +117,11 @@
   }
   // 상세 창에 띄운 카드에 테(.sel, 900 위에서만 보인다)
   const mark = () => { for (const c of cards.children) c.firstChild.classList.toggle('sel', c.dataset.id === evId); };
-  function openSheet(id) {
+  function openSheet(id, quiet) {
     const swap = evId && evId !== id; // 900 위에서 다른 행사로 바꿀 때만 내용이 살짝 떠오른다
     evId = id;
     fillSheet(Api.data);
-    Ui.detail(sheet, () => { evId = ''; mark(); });
+    Ui.detail(sheet, () => { evId = ''; mark(); }, null, quiet);
     mark();
     $('hs-body').scrollTop = sheet.scrollTop = 0;
     if (swap) { sheet.classList.remove('swap'); void sheet.offsetWidth; sheet.classList.add('swap'); }
@@ -194,7 +194,7 @@
         put($('hm-b'), m.row.이름 + ' · 사안 ' + m.issues + '개');
       }
       if (evId) fillSheet(d);
-      else if (Ui.wide() && s.events.length && !Ui.pane()) openSheet(s.events[0].row.id); // 900 위: 상세 창은 늘 펼친다. 처음엔 가장 가까운 행사(행사 상세가 떠 있으면 그대로)
+      else if (Ui.wide() && s.events.length && !Ui.pane()) openSheet(s.events[0].row.id, true); // 900 위: 상세 창은 늘 펼친다. 처음엔 가장 가까운 행사(행사 상세가 떠 있으면 그대로)
       paneLabel();
     },
   });
