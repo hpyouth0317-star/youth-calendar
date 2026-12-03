@@ -259,7 +259,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     (p.querySelector('[data-first]') || p.querySelector('button, [href], input, textarea') || p).focus({ preventScroll: true });
   }
   function close(p, value) {
-    if (p === pane) return undetail();
+    if (p === pane) { undetail(); render(); if (pane) cut(p, pane); return; } // 홈은 render에서 빈 상세 창에 행사 판을 다시 띄운다(900 위는 늘 펼침)
     const i = opened.indexOf(p);
     if (i < 0) return;
     opened.splice(i, 1);
@@ -307,12 +307,22 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     p._detail = true;
     p._again = again;
     if (!mqWide.matches) { p.setAttribute('aria-modal', 'true'); return open(p, onClose); }
-    if (pane && pane !== p) undetail();
+    const old = pane !== p && pane;
+    if (old) undetail();
     pane = p;
     p._onClose = onClose;
     p.removeAttribute('aria-modal');
     p.classList.add('on');
     root.classList.add('pane');
+    if (old) cut(old, p);
+  }
+  // 상세 창의 내용을 다른 상세로 바꿀 때: 나가는 것은 미끄러지지 않고 바로 사라지고(유리 너머로 겹쳐 비치지 않게),
+  // 들어오는 것은 창 자리에 그대로 서서 내용만 살짝 떠오른다(.swap). 한 프레임 뒤에 움직임을 되돌려 둔다
+  function cut(old, p) {
+    old.classList.add('cut');
+    p.classList.add('cut');
+    p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+    setTimeout(() => { old.classList.remove('cut'); p.classList.remove('cut'); }, 60);
   }
   function undetail() {
     const p = pane;

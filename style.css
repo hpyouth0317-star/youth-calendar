@@ -504,6 +504,8 @@ html,body{overscroll-behavior:none}
 .pclosed .hs.on{transform:translateX(calc(100% + 48px));visibility:hidden;transition:transform 560ms var(--spring),visibility 0s linear 560ms}
 .hs-x{display:none}
 .hs.swap>*{animation:swap 520ms var(--spring)}
+/* 상세를 다른 상세로 바꾸는 순간(ui.js cut): 미끄러짐 없이 나가는 것은 바로 숨고 들어오는 것은 제자리에 */
+.hs.cut{transition:none}
 .sk-cards,.cards{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 /* 상세 창에 띄운 카드 테 */
 .cards .card.sel{box-shadow:var(--rim),0 0 0 2px var(--acc),var(--lift-sm)}
