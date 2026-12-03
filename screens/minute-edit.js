@@ -10,6 +10,7 @@
 //   그 회의에서 열었거나 수정: 바뀐 칸만(날짜·제목은 그 회의의 일정 줄, 본문은 회의록 줄). 바뀐 것이 없으면 보내지 않고 닫는다.
 //   회의록 줄을 새로 쓸 때는 지움을 비워 보낸다(지운 회의록 줄이 서버에 남아 있으면 되살려 덮는다, 설계서 5절).
 // 서버가 받으면 "저장했어요"가 잠깐 보이고 닫힌다. 실패하면 닫지 않고 적던 글이 남으며 "저장하지 못했어요 · 다시 하기".
+// 고칠 때만 맨 아래 "회의록 지우기"(MinutePage.remove): 확인 판에서 고르면 판을 닫고 지운다(4초 되돌리기).
 
 const MinuteEdit = (() => {
   const $ = id => document.getElementById(id);
@@ -34,6 +35,7 @@ const MinuteEdit = (() => {
     if (row) Object.assign(s, { was: row.본문, text: row.본문 });
     ti.value = s.title;
     tx.value = s.text;
+    $('me-del').hidden = s.was === null;
     body.scrollTop = 0;
     $('me-done').classList.remove('on');
     $('me-done').setAttribute('aria-hidden', 'true');
@@ -214,6 +216,7 @@ const MinuteEdit = (() => {
   }
 
   $('me-x').addEventListener('click', () => Ui.close(sheet));
+  $('me-del').addEventListener('click', () => { if (s && s.was !== null) MinutePage.remove(s.mid, () => Ui.close(sheet)); });
 
   return { open };
 })();

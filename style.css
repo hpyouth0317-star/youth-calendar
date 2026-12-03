@@ -1167,6 +1167,12 @@ html,body{overscroll-behavior:none}
 .as.two .as-btns{flex-direction:row-reverse}
 .as.two .bigb{flex:1 1 0}
 .as.two .bigb.danger{background:var(--acc);color:#FFFFFF;box-shadow:var(--fill-sh)}
+/* 회의록 지우기(2026-12-03 사용자 결정): 회의 상세 미리 보기의 셋째 단추 · 회의록 페이지 장 맨 아래 · 회의록 수정 판 맨 아래(.evp-del과 같은 붉은 글자 단추).
+   수정 판(.ad, z 2) 위로 확인 창이 뜨도록 그동안만 덮개와 확인 창을 올린다 */
+.mtp-b.warn{color:var(--late)}
+.mpg-x{margin-top:var(--sp-sec)}
+.e-root:has(.me.on) .scrim2{z-index:3}
+.e-root:has(.me.on) #ask{z-index:4}
 @media (min-width:640px){
 .mwait{width:100%;margin:0 0 var(--sp-sec)}
 }

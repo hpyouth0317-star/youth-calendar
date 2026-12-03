@@ -8,7 +8,7 @@
 //   사안은 그대로 남고, 같은 내용의 할 일이 이 회의에 있으면 "할 일로 만듦" 표시.
 // 회의록(2026-12-03 사용자 결정: 할 일 묶음을 빼고 이 자리에). 없으면 그 자리에서 적는 칸(Ui.keyboard로 키보드 위에) + 저장(적은 글이 있을 때만).
 //   저장할 때 끝나지 않은 회의(날짜 미정·앞으로, logic.js meetingDone)면 "회의를 끝난 회의로 등록할까요?" [아니오][네]:
-//   네 → 회의록과 함께 날짜를 오늘로(save 한 번), 아니오 → 회의록만. 있으면 첫 몇 줄 미리 보기 + "회의록 보기" · "수정"(회의록 쓰기·수정 판).
+//   네 → 회의록과 함께 날짜를 오늘로(save 한 번), 아니오 → 회의록만. 있으면 첫 몇 줄 미리 보기 + "회의록 보기" · "수정"(회의록 쓰기·수정 판) · "지우기"(MinutePage.remove, 지우면 다시 적는 칸).
 //   끝났는데 회의록이 없으면 머리 아래 "회의록을 아직 적지 않았어요"(누르면 적는 칸으로).
 // 사안을 밀어 만든 할 일은 홈·찾기에 나온다(이 화면에는 할 일 묶음이 없다).
 // "회의 지우기" → 확인 판 → 회의 탭으로 돌아가 되돌리기 알림.
@@ -153,6 +153,7 @@ const MeetingPage = (() => {
       put($('mtp-mp'), mn.본문);
       $('mtp-mo').setAttribute('aria-label', m.이름 + ' 회의록 보기');
       $('mtp-me').setAttribute('aria-label', m.이름 + ' 회의록 수정');
+      $('mtp-mx').setAttribute('aria-label', m.이름 + ' 회의록 지우기');
     } else paintSave();
   }
 
@@ -216,6 +217,7 @@ const MeetingPage = (() => {
   $('mtp-iadd').addEventListener('click', () => Edit.open({ id: mtId })); // 사안은 회의 수정 판의 "사안 더하기"에서
   $('mtp-mo').addEventListener('click', () => MinutePage.open(mtId));
   $('mtp-me').addEventListener('click', () => MinutePage.edit(mtId));
+  $('mtp-mx').addEventListener('click', () => MinutePage.remove(mtId));
   $('mtp-wait').addEventListener('click', () => ta.focus()); // 초점이 가면 Ui.keyboard가 칸을 보이는 곳으로 굴린다
   $('mtp-del').addEventListener('click', async () => {
     const m = findMt();

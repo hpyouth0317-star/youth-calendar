@@ -5,6 +5,7 @@
 // 차례는 회의 날짜순(logic.js minuteSeq). 아래 "이전 회의록"·"다음 회의록" 단추(넘어갈 회의 이름), 위 막대에 위치(3 / 4).
 // 넘어가면 읽어 주는 글로 알린다. 본문은 문단(logic.js paras)마다 textContent로만 넣는다.
 // 위 막대 "수정"과 MinutePage.edit(새 회의록·수정)는 회의록 쓰기·수정(screens/minute-edit.js, MinuteEdit.open)을 연다.
+// 장 맨 아래 "회의록 지우기"와 MinutePage.remove(회의 상세 · 회의록 수정 판도 부른다): 확인 판 → 4초 되돌리기. 회의는 남고, 보던 회의록이 지워지면 페이지는 닫힌다.
 
 const MinutePage = (() => {
   const $ = id => document.getElementById(id);
@@ -27,11 +28,12 @@ const MinutePage = (() => {
       a.className = 'mpg';
       a.style.left = i * 100 + '%';
       a.setAttribute('aria-labelledby', 'mnp-h' + i);
-      a.innerHTML = '<p class="mpg-d"></p><h2 class="mpg-t h2l"></h2><div class="mpg-b"></div>';
+      a.innerHTML = '<p class="mpg-d"></p><h2 class="mpg-t h2l"></h2><div class="mpg-b"></div><button type="button" class="press evp-del mpg-x">회의록 지우기</button>';
       a.firstChild.textContent = fmtFull(x.mt.날짜);
       a.children[1].id = 'mnp-h' + i;
       a.children[1].textContent = x.mt.이름;
-      for (const t of paras(x.row.본문)) { const p = document.createElement('p'); p.textContent = t; a.lastChild.append(p); }
+      for (const t of paras(x.row.본문)) { const p = document.createElement('p'); p.textContent = t; a.children[2].append(p); }
+      a.lastChild.addEventListener('click', () => remove(x.mt.id));
       a.addEventListener('scroll', onScroll, { passive: true });
       strip.append(a);
     });
@@ -137,22 +139,29 @@ const MinutePage = (() => {
     Ui.paneShut(false);
   }
 
+  // 회의록 지우기: 확인 판에서 "지우기"를 고르면 before(수정 판 닫기 등)를 부르고 회의록 줄만 지운다(4초 되돌리기, 회의는 남는다)
+  async function remove(id, before) {
+    const m = Api.data && alive(Api.data.tabs).일정.find(r => r.id === id);
+    if (!m || !await Ui.confirm(m.이름 + ' 회의록을 지울까요?', '회의는 그대로 남아요.', '지우기')) return;
+    if (before) before();
+    Ui.removed(m.이름, { 회의록: [{ 회의id: id, 지움: '1' }] }, '"' + m.이름 + '" 회의록을 지웠어요');
+  }
+
   // 회의록 쓰기·수정(screens/minute-edit.js). id 회의록(회의id)을 고치기, 없으면 새 회의록. meetingId는 회의 상세에서 그 회의의 날짜·제목을 채워 열 때
   const edit = (id, meetingId) => MinuteEdit.open(id, meetingId);
 
   $('mnp-back').addEventListener('click', () => Ui.close(page));
   $('mnp-ed').addEventListener('click', () => edit(mtId));
 
-  // 자료가 바뀌면(지움·다른 분의 저장) 장을 다시 맞춘다. 보던 회의록이 사라졌으면 가까운 장, 하나도 없으면 닫는다
+  // 자료가 바뀌면(지움·다른 분의 저장) 장을 다시 맞춘다. 보던 회의록이 지워졌으면(여기서든 다른 곳에서든) 닫는다
   Ui.watch(() => {
     if (!mtId || !page.classList.contains('on')) return;
     const id = mtId;
     build();
-    if (!seq.length) { Ui.close(page); return; }
-    const i = seq.findIndex(x => x.mt.id === id);
-    idx = i < 0 ? Math.min(idx, seq.length - 1) : i;
+    idx = seq.findIndex(x => x.mt.id === id);
+    if (idx < 0) { idx = 0; Ui.close(page); return; }
     show(false);
   });
 
-  return { open, edit, current: () => mtId };
+  return { open, edit, remove, current: () => mtId };
 })();

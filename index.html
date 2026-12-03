@@ -333,12 +333,12 @@
         </div></div>
       </section>
       <!-- 회의록(2026-12-03 사용자 결정: 할 일 묶음 대신). 없으면 그 자리에서 적는 칸 + 저장(적은 글이 있을 때만 보인다),
-           있으면 첫 몇 줄 미리 보기 + "회의록 보기"·"수정" -->
+           있으면 첫 몇 줄 미리 보기 + "회의록 보기"·"수정"·"지우기" -->
       <section class="evp-s mt-s" aria-labelledby="mtp-mh">
         <h3 id="mtp-mh" class="evp-h mtp-mh">회의록</h3>
         <div id="mtp-mv" class="gl evp-lw mtp-mv" hidden>
           <p id="mtp-mp" class="mtp-mp"></p>
-          <div class="mtp-mb"><button type="button" id="mtp-mo" class="press gb mtp-b">회의록 보기</button><button type="button" id="mtp-me" class="press gb mtp-b">수정</button></div>
+          <div class="mtp-mb"><button type="button" id="mtp-mo" class="press gb mtp-b">회의록 보기</button><button type="button" id="mtp-me" class="press gb mtp-b">수정</button><button type="button" id="mtp-mx" class="press gb mtp-b warn">지우기</button></div>
         </div>
         <div id="mtp-mw" class="mtp-mw" hidden>
           <textarea id="mtp-mt" class="ta mtp-ta" placeholder="회의에서 나온 이야기를 적어 주세요" aria-labelledby="mtp-mh" aria-describedby="mtp-mc"></textarea>
@@ -562,6 +562,8 @@
         <p id="me-tx-e" class="err-t fe top" hidden></p>
         <textarea id="me-tx" class="ta" placeholder="회의에서 나눈 이야기와 정한 것을 적어 주세요" aria-describedby="me-tx-e"></textarea>
       </div>
+      <!-- 고칠 때만: 회의록 지우기(새로 쓸 때는 숨긴다) -->
+      <div class="p32"><button type="button" id="me-del" class="press evp-del" hidden>회의록 지우기</button></div>
     </div>
     <div id="me-done" class="ad-done" aria-hidden="true">
       <svg class="ad-ok" width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true"><circle class="c" cx="44" cy="44" r="40" stroke-width="3" transform="rotate(-90 44 44)"/><path class="m" d="M28 45l11 11 21-23" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
