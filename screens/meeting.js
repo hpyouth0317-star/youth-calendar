@@ -6,7 +6,7 @@
 // 사안(접기): 결론이 있으면 한 줄(누르면 펼침), 없으면 "결론 적기" → 그 자리 글 칸(Enter·바깥 누르면 저장 = 항목의 메모, Esc는 취소).
 //   줄을 밀면 [할 일로 만들기 | 지우기]. 만들면 이 회의의 할 일(맡은이·기한 빈칸)이 할 일 목록 맨 위에 톡 나타나고 "할 일로 만들었어요 · 되돌리기"(4초 뒤 저장).
 //   사안은 그대로 남고, 같은 내용의 할 일이 이 회의에 있으면 "할 일로 만듦" 표시.
-// 할 일(접기): 완료 수 / 모두 · 진행 막대 · 행사 상세와 같은 줄(EventPage.todoRow). 회의록 줄(logic.js minuteLink): 회의록 보기 · 회의록 쓰기(P17) · 지난 회의록.
+// 할 일(접기): 완료 수 / 모두 · 진행 막대 · 행사 상세와 같은 줄(EventPage.todoRow). 회의록 줄(logic.js minuteLink): 회의록 보기 · 회의록 쓰기(회의록 쓰기·수정 판) · 지난 회의록.
 // "회의 지우기" → 확인 판 → 회의 탭으로 돌아가 되돌리기 알림.
 
 const MeetingPage = (() => {
@@ -195,7 +195,7 @@ const MeetingPage = (() => {
   $('mtp-tadd').addEventListener('click', () => Edit.open({ link: mtId }));
   $('mtp-mn').addEventListener('click', () => {
     if (!link) return;
-    if (link.kind === 'write') MinutePage.edit(null, mtId); // P17: 이 회의의 날짜·제목이 채워진 회의록 쓰기
+    if (link.kind === 'write') MinutePage.edit(null, mtId); // 이 회의의 날짜·제목이 채워진 회의록 쓰기
     else MinutePage.open(link.mt.id);
   });
   $('mtp-del').addEventListener('click', async () => {

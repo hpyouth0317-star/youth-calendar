@@ -4,7 +4,7 @@
 // 더 있으면 그 아래 줄) → 종료된 회의 줄(최근 것이 위). 고르기는 logic.js(meetingGroups). 누르면 회의 상세(MeetingPage.open), 밀면 수정·지우기.
 // 회의록 쪽: 찾기 칸(logic.js searchMinutes, 적는 대로 맞지 않는 카드가 접힌다) · 카드(날짜·제목·본문 첫 줄). 누르면 회의록 페이지(MinutePage.open),
 // 밀면 수정·지우기. 지우기는 회의록 줄의 지움(4초 되돌리기)이고 회의는 남는다.
-// + 단추: 회의 쪽은 종류 "회의"가 골라진 추가 판, 회의록 쪽은 새 회의록(MinutePage.edit — P17이 회의록 쓰기·수정으로 잇는다).
+// + 단추: 회의 쪽은 종류 "회의"가 골라진 추가 판, 회의록 쪽은 새 회의록(MinutePage.edit → 회의록 쓰기·수정).
 
 (() => {
   const $ = id => document.getElementById(id);

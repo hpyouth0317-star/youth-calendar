@@ -295,7 +295,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   const onView = f => { if (vv) viewFns.push(f); };
   const typing = a => !!a && a.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file])');
   // 폰의 아래 판 p: 키보드가 떠 있는 동안 판 아래끝을 보이는 곳 아래끝에 맞추고, 초점 간 글 칸을 스크롤 칸 box의
-  // 가운데 언저리로 굴린다(scrollIntoView는 .home까지 굴려 밑바탕이 드러나므로 box.scrollTop만 바꾼다). 640 위(가운데 창)는 건드리지 않는다.
+  // 가운데 언저리로 굴린다(긴 글 칸은 칸 전체가 아니라 글자 자리의 줄, scrollIntoView는 .home까지 굴려 밑바탕이 드러나므로 box.scrollTop만 바꾼다). 640 위(가운데 창)는 건드리지 않는다.
   // 돌려주는 fit은 판을 닫은 뒤 불러 인라인 자리를 걷는다.
   function keyboard(p, box) {
     const fit = () => {
@@ -307,7 +307,9 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     const keep = () => {
       const a = document.activeElement;
       if (mqTab.matches || !p.classList.contains('on') || !box.contains(a) || !typing(a)) return;
-      const r = a.getBoundingClientRect(), br = box.getBoundingClientRect();
+      const br = box.getBoundingClientRect();
+      let r = a.getBoundingClientRect();
+      if (a.tagName === 'TEXTAREA' && r.height > br.height / 2) { const c = caret(a); r = { top: r.top + c.top - a.scrollTop, bottom: r.top + c.bottom - a.scrollTop, height: c.bottom - c.top }; } // 긴 글 칸은 적는 줄만 본다
       // 이미 넉넉히 보이면(위 16 · 아래 1/4 띠 밖) 굴리지 않는다. 손가락 밑에서 줄이 괜히 움직이지 않게
       if (r.top >= br.top + 16 && r.bottom <= br.bottom - br.height / 4) return;
       box.scrollTop += r.top - br.top - (br.height - r.height) / 2;
@@ -316,7 +318,20 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     // 새 줄은 자라며 들어오므로(480ms) 다 자란 뒤에 한 번 더 본다. 그사이 다른 칸으로 가면 앞 것은 걷는다
     let t1 = 0, t2 = 0;
     box.addEventListener('focusin', () => { clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(keep, 60); t2 = setTimeout(keep, 520); });
+    box.addEventListener('input', () => requestAnimationFrame(keep)); // 적다가 줄이 늘어 키보드 밑으로 내려가면 따라간다(자라는 칸은 자란 뒤에 본다)
     return fit;
+  }
+  // 글 칸 a 안에서 글자 자리(적는 줄)의 위·아래(칸 위끝에서 잰 px). 같은 꼴의 보이지 않는 거울에 자리까지의 글을 넣어 높이를 잰다
+  const MIRROR = ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingLeft', 'borderTopWidth', 'borderLeftWidth', 'borderRightWidth', 'borderStyle', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordBreak', 'overflowWrap'];
+  function caret(a) {
+    const cs = getComputedStyle(a), m = document.createElement('div');
+    for (const k of MIRROR) m.style[k] = cs[k];
+    Object.assign(m.style, { position: 'absolute', top: '0', left: '-9999px', visibility: 'hidden', whiteSpace: 'pre-wrap', paddingBottom: '0', borderBottomWidth: '0' });
+    m.textContent = a.value.slice(0, a.selectionEnd) + '\u200b';
+    document.body.append(m);
+    const bottom = m.offsetHeight;
+    m.remove();
+    return { top: bottom - (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5), bottom };
   }
   // 아이폰의 "자동 완성 연락처" 막대가 어디서도 뜨지 않게: 모든 글 칸에 자동 완성·고침·대문자를 끈다(나중에 생기는 칸까지).
   // 긴 글(textarea)은 맞춤법 고침을 남긴다

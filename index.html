@@ -343,7 +343,7 @@
     </div>
   </section>
   <!-- 회의록 페이지(screens/minute.js, 시안 M-minute · 구성 P-minute). 행사 상세와 같은 틀(.sheet.hs.evp). 회의록마다 한 장(.mpg)을 띠에 나란히 두고 옆으로 밀어 넘긴다.
-       위 막대 "‹ 회의록" · 작은 제목 · 위치(3 / 4) · "수정"(P17), 아래 붙박이 "이전 회의록" · "다음 회의록" -->
+       위 막대 "‹ 회의록" · 작은 제목 · 위치(3 / 4) · "수정"(회의록 쓰기·수정), 아래 붙박이 "이전 회의록" · "다음 회의록" -->
   <section id="mnp" class="sheet hs evp mnp" role="dialog" aria-modal="true">
     <div id="mnp-strip" class="mnp-strip"></div>
     <div id="mnp-nav" class="evp-nav mnp-nav">
@@ -514,6 +514,57 @@
     <p id="ad-live" class="sr" role="status" aria-live="polite"></p>
   </section>
 
+  <!-- 회의록 쓰기·수정(screens/minute-edit.js, 시안 M-minute-edit · 구성 P-minute-edit). 추가·수정과 같은 판(.sheet.ad): 폰은 아래에서 올라오는 판, 640 위는 가운데 폭 480까지의 창.
+       날짜(펼침 달력, 하루, 월요일부터) · 제목(60자) · 본문(2만 자, 내용만큼 자란다). 셋이 모두 있어야 저장이 켜진다 -->
+  <section id="me" class="sheet ad me" role="dialog" aria-modal="true" aria-labelledby="me-t">
+    <div class="grab ad-top">
+      <span class="handle" aria-hidden="true"></span>
+      <div class="ad-bar">
+        <button type="button" id="me-x" class="hit ad-x">취소</button>
+        <h2 id="me-t" class="ad-t">새 회의록</h2>
+        <button type="button" id="me-go" class="save press">저장</button>
+      </div>
+    </div>
+    <div id="me-body" class="ad-body">
+      <div>
+        <span id="me-dt-l" class="lb">날짜</span>
+        <button type="button" id="me-dt" class="in fld" aria-labelledby="me-dt-l me-dt-v" aria-describedby="me-dt-e" aria-expanded="false" aria-controls="me-cal"><span id="me-dt-v"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E4652" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <p id="me-dt-e" class="err-t fe" hidden>날짜를 골라 주세요</p>
+        <div id="me-cal" class="fx"><div>
+          <div class="cal">
+            <div class="calhd">
+              <button type="button" id="me-pv" class="ib" aria-label="이전 달"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <p id="me-mo" class="calm" aria-live="polite"></p>
+              <button type="button" id="me-nx" class="ib" aria-label="다음 달"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+            <div class="cgw" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+            <div id="me-grid" class="cg" role="group"></div>
+            <div class="calft">
+              <div class="calsw"><p id="me-sum" class="calsum"></p></div>
+              <button type="button" id="me-cd" class="save press">완료</button>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <div class="p16">
+        <div class="lbr"><label for="me-ti" class="lb">제목</label><span id="me-ti-c" class="cnt" aria-hidden="true" hidden></span></div>
+        <input id="me-ti" class="in" type="text" autocomplete="off" placeholder="예) 신리더회의" aria-describedby="me-ti-e">
+        <p id="me-ti-e" class="err-t fe" hidden></p>
+      </div>
+      <div class="p16">
+        <div class="lbr"><label for="me-tx" class="lb">회의록</label><span id="me-tx-c" class="cnt" aria-hidden="true" hidden></span></div>
+        <p id="me-tx-e" class="err-t fe top" hidden></p>
+        <textarea id="me-tx" class="ta" placeholder="회의에서 나눈 이야기와 정한 것을 적어 주세요" aria-describedby="me-tx-e"></textarea>
+      </div>
+    </div>
+    <div id="me-done" class="ad-done" aria-hidden="true">
+      <svg class="ad-ok" width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true"><circle class="c" cx="44" cy="44" r="40" stroke-width="3" transform="rotate(-90 44 44)"/><path class="m" d="M28 45l11 11 21-23" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p class="t ad-dh">저장했어요</p>
+    </div>
+    <div id="me-tst" class="tst" aria-hidden="true"><span>저장하지 못했어요</span><button type="button" id="me-re" class="press">다시 하기</button></div>
+    <p id="me-live" class="sr" role="status" aria-live="polite"></p>
+  </section>
+
   <!-- 지난 행사정보 가져오기 · 지난 사안 가져오기(screens/import.js, 시안 M-add · M-event의 아래 판). 추가 판(z 2) 위에 오도록 z 3(style.css ⑥-12).
        위쪽 알약으로 지난 행사(회의)를 고르고 체크로 고른다. "이미 있음"은 고를 수 없다 -->
   <section id="im" class="as im" role="dialog" aria-modal="true" aria-labelledby="im-t" tabindex="-1">
@@ -595,6 +646,7 @@
 <script src="screens/meetings.js?v=2612022131"></script>
 <script src="screens/meeting.js?v=2612022131"></script>
 <script src="screens/minute.js?v=2612022131"></script>
+<script src="screens/minute-edit.js?v=2612022131"></script>
 <script src="screens/calendar.js?v=2612022131"></script>
 </body>
 </html>

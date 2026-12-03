@@ -1,7 +1,7 @@
 /* 청년부 달력: 공통 값과 앱 틀 (P1).
    값의 출처는 시안 M-home(5안 우윳빛 유리 + 2026-12-02 리뷰 반영)과 설계서 8절이다.
    시안에 층층이 쌓인 규칙(G → 5안 → M → 리뷰)을 마지막에 이기는 값만 남겨 옮겼다. 값은 바꾸지 않는다.
-   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑥-7 알림 창·프로필 창 ⑥-8 추가·수정 ⑥-9 빠른 찾기 … ⑥-16 달력 탭 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
+   차례: ① 글꼴 ② 값 ③ 바탕 규칙 ④ 틀 ⑤ 유리 ⑥ 탭 바 ⑥-2 함께 쓰는 부품 ⑥-3 처음 들어오기 ⑥-4 홈 맨 위 말씀·시작 화면 ⑥-5 홈 ⑥-6 넓은 화면 ⑥-7 알림 창·프로필 창 ⑥-8 추가·수정 ⑥-9 빠른 찾기 … ⑥-16 달력 탭 ⑥-17 회의록 쓰기·수정 ⑦ 동작 줄이기 → 대비 높이기 → 투명도 줄이기.
    새 부품의 규칙은 ⑦ 앞에 넣고, ⑦의 세 묶음에는 줄만 더한다. 투명도 줄이기가 파일 맨 뒤여야
    대비 높이기와 함께 켜도 흰 불투명 면이 이긴다. */
 
@@ -1137,6 +1137,15 @@ html,body{overscroll-behavior:none}
 @media (min-width:640px) and (hover:hover){
 .lrow:hover{background:rgba(255,255,255,.5)}
 }
+
+/* ⑥-17 회의록 쓰기·수정 (P17). 판·위 막대·칸·펼침 달력·저장 뒤·실패 알림은 추가·수정(⑥-8 .ad)과 같다. 본문 칸만 출처는 M-minute-edit의 마지막에 이기는 값.
+   본문 칸은 내용만큼 자라고(minute-edit.js) 판 전체가 스크롤한다. 안내는 칸 위(.fe.top: 자라는 칸 아래로 밀려나지 않게) */
+.ta{display:block;width:100%;box-sizing:border-box;min-height:360px;padding:14px 16px;border:0;border-radius:14px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--field-line),var(--soft-sh);font:400 17px/1.75 'Pretendard',system-ui,sans-serif;letter-spacing:-0.005em;color:var(--ink);resize:none;overflow:hidden;-webkit-appearance:none;appearance:none;transition:box-shadow 200ms ease}
+.ta::placeholder{color:var(--ink2)}
+.ta:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acc)}
+.ta.bad{box-shadow:inset 0 0 0 1.5px var(--err)}
+.ta.bad:focus-visible{box-shadow:inset 0 0 0 2px var(--err)}
+.fe.top{margin:0 0 8px}
 
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
 @media (prefers-reduced-motion: reduce){

@@ -4,7 +4,7 @@
 // 회의록마다 한 장(.mpg: 날짜 · 제목 · 본문 문단)을 띠(.mnp-strip)에 나란히 두고, 옆으로 밀어 이전·다음으로 넘긴다(끝에서는 고무줄, Hand 셈).
 // 차례는 회의 날짜순(logic.js minuteSeq). 아래 "이전 회의록"·"다음 회의록" 단추(넘어갈 회의 이름), 위 막대에 위치(3 / 4).
 // 넘어가면 읽어 주는 글로 알린다. 본문은 문단(logic.js paras)마다 textContent로만 넣는다.
-// 위 막대 "수정"과 MinutePage.edit(새 회의록·고치기)는 P17이 회의록 쓰기·수정으로 잇는다.
+// 위 막대 "수정"과 MinutePage.edit(새 회의록·수정)는 회의록 쓰기·수정(screens/minute-edit.js, MinuteEdit.open)을 연다.
 
 const MinutePage = (() => {
   const $ = id => document.getElementById(id);
@@ -136,8 +136,8 @@ const MinutePage = (() => {
     Ui.paneShut(false);
   }
 
-  // 회의록 쓰기·수정(P17). id 회의록(회의id)을 고치기, 없으면 새 회의록. meetingId는 회의 상세에서 그 회의의 날짜·제목을 채워 열 때
-  function edit(id, meetingId) { Ui.toast('준비하고 있어요', null, null, 2500); }
+  // 회의록 쓰기·수정(screens/minute-edit.js). id 회의록(회의id)을 고치기, 없으면 새 회의록. meetingId는 회의 상세에서 그 회의의 날짜·제목을 채워 열 때
+  const edit = (id, meetingId) => MinuteEdit.open(id, meetingId);
 
   $('mnp-back').addEventListener('click', () => Ui.close(page));
   $('mnp-ed').addEventListener('click', () => edit(mtId));
