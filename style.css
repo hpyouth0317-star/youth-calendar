@@ -1174,21 +1174,21 @@ html,body{overscroll-behavior:none}
 .mwait:hover{background:rgba(255,255,255,.7)}
 }
 
-/* ⑥-19 줄 끝 "···" (2026-12-03 사용자 결정, 모양은 M-wide의 .more). 640 위(마우스·태블릿)는 밀기 대신 줄 끝 44px "···"가
+/* ⑥-19 줄 끝 "···" (2026-12-03 사용자 결정, 모양은 M-wide의 .more, 이름은 추가 판 "더 적기"(.more)와 겹치지 않게 .rmore). 640 위(마우스·태블릿)는 밀기 대신 줄 끝 44px "···"가
    그 줄의 단추를 작은 떠 있는 창(#rm, 알림 창과 같은 유리 · 자리 셈 · 덮개)에 띄운다. 밀어서 드러나던 단추(.acts)는 숨긴다(Tab도 건너뛴다).
    카드(.csw)는 오른쪽 위, 나머지 줄은 오른쪽 가운데. 폰은 "···"와 창을 그리지 않는다(밀기 그대로) */
-.more,.rmn{display:none}
+.rmore,.rmn{display:none}
 @media (min-width:640px){
 .acts{display:none}
-.sw>.more{position:absolute;z-index:1;top:50%;right:8px;margin-top:-22px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:none;color:var(--ink2);cursor:pointer;transition:background 200ms ease,color 200ms ease}
-.sw.csw>.more{top:12px;right:12px;margin-top:0}
+.sw>.rmore{position:absolute;z-index:1;top:50%;right:8px;margin-top:-22px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:none;color:var(--ink2);cursor:pointer;transition:background 200ms ease,color 200ms ease}
+.sw.csw>.rmore{top:12px;right:12px;margin-top:0}
 .sw:not(.csw)>.front{padding-right:56px}
-.more[aria-expanded="true"]{background:var(--tint);color:var(--acc)}
+.rmore[aria-expanded="true"]{background:var(--tint);color:var(--acc)}
 .notif.rmn{display:block;width:200px;padding:var(--pad-pop)}
 }
 @media (min-width:640px) and (hover:hover){
-.more:hover{background:rgba(255,255,255,.7);color:var(--ink)}
-.more[aria-expanded="true"]:hover{background:var(--tint);color:var(--acc)}
+.rmore:hover{background:rgba(255,255,255,.7);color:var(--ink)}
+.rmore[aria-expanded="true"]:hover{background:var(--tint);color:var(--acc)}
 }
 
 /* ⑦-1 동작 줄이기: 이동·확대는 빼고 페이드와 색 변화는 남긴다 */
@@ -1284,7 +1284,7 @@ html,body{overscroll-behavior:none}
 .hm:hover{background:#FFFFFF}
 .mcw:hover{background:#FFFFFF}
 .mwait:hover{background:#FFFFFF}
-.more:hover{background:#FFFFFF}
+.rmore:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}
@@ -1299,7 +1299,7 @@ html,body{overscroll-behavior:none}
 .hm:hover{background:#FFFFFF}
 .mcw:hover{background:#FFFFFF}
 .mwait:hover{background:#FFFFFF}
-.more:hover{background:#FFFFFF}
+.rmore:hover{background:#FFFFFF}
 .csw .cfront.hot{background:var(--tint-solid)}
 .evp-nav.glass{background:#FFFFFF}
 .trk{background:#FFFFFF}

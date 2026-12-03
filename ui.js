@@ -202,7 +202,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
 
   // ── 밀어서 수정·지우기 ── swRow(이름, 수정할 일, 지울 일)는 <li class="sw">를 돌려준다. 앞면은 li.querySelector('.front').
   // 손가락을 1:1로 따라오고, 끝에서 버티고, 놓는 속도까지 보아 열지 닫을지 정한다. 열린 줄은 하나뿐이다.
-  // 640 위(마우스·태블릿)는 밀기 대신 줄 끝 "···"(.more, 44px)가 같은 단추를 작은 떠 있는 창(#rm)에 띄운다(M-wide). 폰은 "···"를 숨긴다.
+  // 640 위(마우스·태블릿)는 밀기 대신 줄 끝 "···"(.rmore, 44px)가 같은 단추를 작은 떠 있는 창(#rm)에 띄운다(M-wide). 폰은 "···"를 숨긴다.
   // 단추 폭이 다른 줄(회의 상세의 사안: 할 일로 만들기 104 + 지우기 76)은 li._open에 열린 폭을 적는다
   const OPEN = 152; // 단추 둘(76px씩)
   const width = sw => sw._open || OPEN;
@@ -221,7 +221,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
     const li = document.createElement('li');
     li.className = 'sw';
     li.innerHTML = '<div class="acts"><button type="button" class="act edit">수정</button><button type="button" class="act del">지우기</button></div><div class="front"></div>'
-      + '<button type="button" class="more" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>';
+      + '<button type="button" class="rmore" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>';
     const [e, d] = li.firstElementChild.children, m = li.lastChild;
     e.setAttribute('aria-label', name + ' 수정');
     d.setAttribute('aria-label', name + ' 지우기');
@@ -329,8 +329,8 @@ const Ui = typeof document === 'undefined' ? null : (() => {
       x.setAttribute('aria-label', a.getAttribute('aria-label'));
       x.addEventListener('click', () => close(rm, () => {
         a.click();
-        const to = [li.nextElementSibling, li.previousElementSibling].find(n => n && !n.classList.contains('gone') && n.querySelector('.more'));
-        if (li.classList.contains('gone') && to) to.querySelector('.more').focus({ preventScroll: true });
+        const to = [li.nextElementSibling, li.previousElementSibling].find(n => n && !n.classList.contains('gone') && n.querySelector('.rmore'));
+        if (li.classList.contains('gone') && to) to.querySelector('.rmore').focus({ preventScroll: true });
       }));
       box.append(x);
     }
