@@ -22,7 +22,9 @@
 --shade-rgb:30,60,120;--shade-deep-rgb:15,30,60;--scrim-rgb:10,20,40;--under:var(--bg-top);
 /* 글자와 선 */
 --ink:#14181F;--ink2:#3E4652;--acc-ink:var(--acc);--line-chk:#5C6470;--ring:#5C6470;--del:#C2304A;--late:#A30A16;--err:var(--late);
---hair:rgba(20,24,31,.08);--field-line:rgba(var(--shade-rgb),.18);
+--hair:rgba(20,24,31,.08);
+/* 글 칸 테: 흰 면(3.4:1) · 바탕(3.2:1) · 하늘 맨 위(3.0:1)에서 모두 3:1 이상(WCAG 1.4.11). 대비 높이기·투명도 줄이기는 #5C6470 */
+--field-line:#838C9C;
 /* 유리: 흐림은 이 한 곳에서만 정한다(느리면 여기서 낮춘다) */
 --blur:blur(36px) saturate(140%);
 --rim:inset 0 0 0 1px rgba(255,255,255,.5),inset 1px 1.5px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(255,255,255,.3);
@@ -1253,7 +1255,7 @@ html,body{overscroll-behavior:none}
 
 /* ⑦-2 대비 높이기: 유리는 짙게, 먹색 1px 테두리. 고른 것은 강조색 1.5px 테두리 */
 @media (prefers-contrast: more){
-:root{--ink2:#262C35;--ring:#3E4652;--line-chk:#3E4652;--hair:rgba(20,24,31,.35);
+:root{--ink2:#262C35;--ring:#3E4652;--line-chk:#3E4652;--hair:rgba(20,24,31,.35);--field-line:#5C6470;
 --glass:rgba(255,255,255,.8);--row:rgba(255,255,255,.85);--glass-strong:rgba(255,255,255,.9);--soft:rgba(255,255,255,.85);--orb-bg:rgba(255,255,255,.85);
 --rim:inset 0 0 0 1px rgba(20,24,31,.22);--row-sh:inset 0 0 0 1px rgba(20,24,31,.18);
 --btn-sh:inset 0 0 0 1px rgba(20,24,31,.3);--soft-sh:inset 0 0 0 1px rgba(20,24,31,.3);--drop-sh:inset 0 0 0 1.5px var(--acc)}
