@@ -131,7 +131,7 @@ const MinutePage = (() => {
       mtId = '';
       toastEl.classList.toggle('low', bar.hidden);
       if (modal) Ui.unstack(typeof v === 'function' ? v : null);
-    });
+    }, () => open(id));
     if (modal) { Ui.stack(() => Ui.close(page)); toastEl.classList.add('low'); }
     Ui.paneShut(false);
   }

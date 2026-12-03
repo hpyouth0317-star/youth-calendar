@@ -280,13 +280,21 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   // 떠 있는 창을 단추 b 아래(6px)에 연다. 폰은 좌우를 CSS가 정하고, 640 위는 단추 오른쪽 끝에 맞춘다(--x).
   // 스프링으로 커지는 중심은 단추 가운데 바로 위.
   function pop(p, b, onClose) {
-    const r = b.getBoundingClientRect();
+    p._from = b;
+    place(p);
+    b.setAttribute('aria-expanded', 'true');
+    open(p, v => { p._from = null; b.setAttribute('aria-expanded', 'false'); if (onClose) onClose(v); });
+  }
+  function place(p) {
+    const r = p._from.getBoundingClientRect();
     p.style.setProperty('--top', r.bottom + 6 + 'px');
     p.style.setProperty('--x', root.clientWidth - r.right + 'px');
     p.style.transformOrigin = (r.left + r.width / 2 - p.offsetLeft).toFixed(1) + 'px -12px';
-    b.setAttribute('aria-expanded', 'true');
-    open(p, v => { b.setAttribute('aria-expanded', 'false'); if (onClose) onClose(v); });
   }
+  // 창 너비가 바뀌면 떠 있는 창을 단추 아래로 다시 붙인다. 상세 창이 펼쳐지며 본문이 줄어드는 움직임(560ms)이 끝난 뒤에 한 번 더
+  let placeT = 0;
+  const replace = () => { for (const p of opened) if (p._from) place(p); };
+  addEventListener('resize', () => { replace(); clearTimeout(placeT); placeT = setTimeout(replace, 600); });
 
   // ── 넓은 화면(설계서 7절 ⑫) ── 640 위는 왼쪽 메뉴, 900 위는 오른쪽 상세 창. 모양은 style.css ⑥-6이 정한다.
   // 여기서는 상세를 어디에 띄울지만 고른다. 화면은 상세(.sheet)를 open 대신 detail로 띄우고, 닫을 때는 그대로 close를 부른다.
@@ -294,8 +302,10 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   let pane = null; // 900 위에서 오른쪽 창에 떠 있는 상세
   // 640 아래는 아래 판, 640~900은 오른쪽에서 밀려 나오는 판(둘 다 open: 덮개·초점·Esc가 같고 모양만 다르다),
   // 900 위는 오른쪽 창(덮개 없이 늘 펼침, 뒤 화면을 막지 않는다).
-  function detail(p, onClose) {
+  // again을 주면 너비 구간이 바뀔 때 닫았다가 그 너비의 자리로 다시 연다(아래 move)
+  function detail(p, onClose, again) {
     p._detail = true;
+    p._again = again;
     if (!mqWide.matches) { p.setAttribute('aria-modal', 'true'); return open(p, onClose); }
     if (pane && pane !== p) undetail();
     pane = p;
@@ -314,10 +324,18 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   }
   // 오른쪽 창 접기(900 위). paneShut(참·거짓)으로 접고 펴고, paneShut()은 접혀 있는지 돌려준다.
   function paneShut(v) { return v === undefined ? root.classList.contains('pclosed') : root.classList.toggle('pclosed', v); }
-  // 너비 구간이 바뀌면(돌리기, 창 크기) 띄운 상세를 닫고 그 너비대로 다시 그린다
-  const reflow = () => { for (const p of opened.filter(o => o._detail)) close(p); undetail(); render(); };
-  mqTab.addEventListener('change', reflow);
-  mqWide.addEventListener('change', reflow);
+  // 900을 넘나들면(돌리기, 창 크기) 띄운 상세를 그 너비의 자리로 옮긴다: 닫고(쌓은 기록 칸도 걷힌다) 같은 것을 다시 연다.
+  // 오른쪽 창 → 판은 그 위에 다른 판(추가 창 등)이 없을 때만 옮기고, 있으면 닫기만 한다. again이 없는 상세(홈의 행사 판)는 닫히고,
+  // 900 위에서는 홈이 render에서 가장 가까운 행사를 다시 띄운다. 640만 넘나들면 판은 그대로 두고 모양만 CSS가 바꾼다
+  mqWide.addEventListener('change', () => {
+    const was = opened.filter(o => o._detail).concat(pane && !opened.length ? [pane] : []);
+    const again = was.map(p => p._again).filter(Boolean);
+    for (const p of opened.filter(o => o._detail)) close(p);
+    undetail();
+    for (const f of again) f();
+    render();
+  });
+  mqTab.addEventListener('change', render);
 
   // ── 키보드 ── 휴대폰 키보드가 올라오면 보이는 높이(visualViewport)가 준다. onView(f)로 그때마다 f(vv)를 부른다.
   const vv = window.visualViewport, viewFns = [];

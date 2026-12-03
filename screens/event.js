@@ -131,7 +131,7 @@ const EventPage = (() => {
       fresh.clear();
       toastEl.classList.toggle('low', bar.hidden);
       if (modal) Ui.unstack(typeof v === 'function' ? v : null);
-    });
+    }, () => open(id));
     if (modal) {
       Ui.stack(() => Ui.close(page));
       toastEl.classList.add('low'); // 탭 바가 가려진 동안 알림은 아래로

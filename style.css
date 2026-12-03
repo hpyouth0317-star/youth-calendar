@@ -1129,6 +1129,8 @@ html,body{overscroll-behavior:none}
 @media (min-width:640px){
 .cl-nav,.cl-wk,.legend,.cl-day,.cl-yl,.cl-yn{margin-left:0;margin-right:0}
 .cl-p{padding:0}
+/* 상세 창이 없거나 접혀 본문이 넓어져도 달력은 이 폭까지만(칸 높이는 그대로라 넓으면 납작해진다). 제목과 같은 왼쪽에 선다 */
+#cl-view{max-width:720px}
 }
 @media (min-width:640px) and (hover:hover){
 .lrow:hover{background:rgba(255,255,255,.5)}
