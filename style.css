@@ -572,6 +572,7 @@ html,body{overscroll-behavior:none}
 .prow{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 10px;border:0;border-radius:var(--r-in-pop);background:none;font:500 16px 'Pretendard',system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left;transition:background 200ms ease}
 .prow:active{background:var(--soft)}
 .prow.warn,.pv-b.warn{color:var(--late)}
+.pf-snd{justify-content:space-between} /* 소리 켜기 줄(P19): 오른쪽 끝에 공용 스위치 .swc · .trk. 줄 전체가 스위치의 이름표라 어디를 눌러도 켜고 꺼진다 */
 /* 창 안 판: 이름 바꾸기 · 로그아웃 확인 */
 .pv{padding:20px 18px 16px}
 .pv-h{display:block;margin:0;font-size:18px;font-weight:700;letter-spacing:-0.01em}

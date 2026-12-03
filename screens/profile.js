@@ -1,6 +1,6 @@
 'use strict';
 // 프로필 창(설계서 4·7절, 시안 M-home `.prow` · M-wide). 프로필 동그라미(.me-b)를 누르면 단추 아래로 열린다.
-// 지금 프로필 · 이름 바꾸기 · 로그아웃("소리 켜기" 줄은 P19). 이름 바꾸기와 로그아웃 확인은 창 안에서 판이 바뀐다.
+// 지금 프로필 · 이름 바꾸기 · 소리 켜기 · 로그아웃. 이름 바꾸기와 로그아웃 확인은 창 안에서 판이 바뀐다.
 // 이름 바꾸기는 saveProfile, 로그아웃은 기기 기억(열쇠·받아 둔 자료·알림 읽은 때·시작 화면 본 날)을 지우고 프로필 고르기로.
 
 (() => {
@@ -30,6 +30,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('.me-b');
     if (!b || !Api.data) return;
+    snd.checked = Ui.soundOn();
     view('menu');
     Ui.pop(panel, b);
   });
@@ -39,6 +40,9 @@
     sync();
     view('rename', inp);
   });
+  // 소리 켜기: 이 기기의 설정(yc.sound = '1', 서버에 안 보낸다). 켤 때 한 번 들려 준다(누름 안이라 브라우저도 허락한다).
+  const snd = $('pf-sound');
+  snd.addEventListener('change', () => { Api.store.set('yc.sound', snd.checked ? '1' : null); if (snd.checked) Ui.sound('notice'); });
   $('pf-out').addEventListener('click', () => view('logout', $('pf-no')));
   for (const b of panel.querySelectorAll('[data-back]')) b.addEventListener('click', () => view('menu', $(form.hidden ? 'pf-out' : 'pf-rn')));
   inp.addEventListener('input', () => { note(HELP); sync(); });

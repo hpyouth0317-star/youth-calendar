@@ -79,7 +79,7 @@ const MeetingPage = (() => {
   function make(id) {
     const r = Api.data.tabs.항목.find(t => t.id === id);
     if (!r) return;
-    Ui.removed('', { 항목: [{ id: newId(), 종류: '할일', 내용: r.내용, 일정id: mtId, 부모id: '', 기한: '', 맡은이: '', 끝냄: '' }] }, '할 일로 만들었어요 · 홈에서 볼 수 있어요');
+    Ui.removed('', { 항목: [{ id: newId(), 종류: '할일', 내용: r.내용, 일정id: mtId, 부모id: '', 기한: '', 맡은이: '', 끝냄: '' }] }, '할 일로 만들었어요 · 홈에서 볼 수 있어요', true);
   }
   function openFold(fid) {
     const h = page.querySelector('[aria-controls="' + fid + '"]');

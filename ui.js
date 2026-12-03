@@ -120,6 +120,35 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   // ── 짧은 진동 ── 모든 진동은 여기로만 부른다. "소리 켜기"와 상관없이 늘 울린다(설계서 7절).
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
 
+  // ── 효과음 ── notice · dday · delete 셋(sounds/*.mp3). 프로필 창의 "소리 켜기"(yc.sound = '1')가 켜졌을 때만 난다. 처음엔 꺼짐.
+  // 브라우저는 첫 누름 뒤에만 소리를 허락한다. 그래서 파일은 첫 누름에서 받기 시작하고(첫 화면을 늦추지 않게),
+  // 그 누름 안에서 소리 없이 한 번씩 틀어 길을 열어 둔다(아이폰은 소리마다 따로 열어야 한다). 틀기가 막혀도 오류는 삼킨다.
+  const SOUNDS = ['notice', 'dday', 'delete'];
+  let clips = null, unlocked = false;
+  const soundOn = () => Api.store.get('yc.sound') === '1';
+  const clipsLoad = () => clips || (clips = Object.fromEntries(SOUNDS.map(n => { const a = new Audio('sounds/' + n + '.mp3'); a.preload = 'auto'; return [n, a]; })));
+  function sound(name) {
+    if (!soundOn() || !clips) return; // clips가 없다 = 아직 한 번도 누르지 않았다(받지도 않고 틀지도 않는다)
+    try {
+      const a = clips[name];
+      a.muted = false; a.currentTime = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+  // 모두 열리면 귀 기울이기를 그만둔다. 막히면(첫 누름이 허락 대상이 아니면) 다음 누름에서 다시. busy: 한 번의 누름이 낳는 여러 이벤트에서 겹쳐 틀지 않게.
+  const UNLOCK = ['pointerdown', 'pointerup', 'keydown', 'click'];
+  let busy = false;
+  function unlock() {
+    if (busy || unlocked) return;
+    busy = true;
+    try {
+      Promise.all(Object.values(clipsLoad()).map(a => { a.muted = true; return a.play().then(() => { if (a.muted) { a.pause(); a.currentTime = 0; a.muted = false; } }); }))
+        .then(() => { unlocked = true; for (const t of UNLOCK) removeEventListener(t, unlock, true); }, () => { busy = false; });
+    } catch (e) { busy = false; }
+  }
+  for (const t of UNLOCK) addEventListener(t, unlock, true);
+
   // ── + 단추 ── 화면 정의에 fab()이 있으면 보인다. 알림이 떠 있거나 밀어서 연 줄이 있으면 숨는다.
   const fabSync = () => fab.classList.toggle('hide', toastEl.classList.contains('on') || !!openRow);
   fab.addEventListener('click', () => { const d = screens[cur]; if (d && d.fab) d.fab(); });
@@ -144,11 +173,12 @@ const Ui = typeof document === 'undefined' ? null : (() => {
   const failed = retry => toast('저장하지 못했어요', retry && '다시 하기', retry, 6000);
   // 지우기. 화면은 바로 바뀌고, 서버에는 4초 뒤에 간다. 그 안에 "되돌리기"를 누르면 아무것도 가지 않는다.
   // text를 주면 알림 글을 바꾼다(회의록 지우기 · 사안을 할 일로 만들기처럼 4초 되돌리기가 같은 일)
-  function removed(name, tabs, text) {
+  function removed(name, tabs, text, quiet) {
     buzz();
+    if (!quiet) sound('delete'); // 소리 없는 쪽: 사안을 할 일로 만들기(지운 것이 아니다)
     const job = Api.saveLater(tabs);
     toast(text || '"' + name + '" 지웠어요', '되돌리기', job.undo);
-    job.done.then(r => { if (!r.ok) failed(() => removed(name, tabs, text)); });
+    job.done.then(r => { if (!r.ok) failed(() => removed(name, tabs, text, quiet)); });
   }
 
   // ── 끝냄 동그라미 ── 누르면 바로 켜지고(진동), flip(켜짐)을 부른다. 같은 줄의 제목(.tt)에 줄이 그어진다.
@@ -518,7 +548,7 @@ const Ui = typeof document === 'undefined' ? null : (() => {
 
   return {
     screen, go, render, current: () => cur, watch: f => watchers.push(f),
-    buzz, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, ask, seg, face, animals,
+    buzz, sound, soundOn, toast, failed, removed, chk, tick, swRow, shut: () => shut(openRow), open, close, pop, confirm, ask, seg, face, animals,
     detail, paneShut, pane: () => pane, wide: () => mqWide.matches, stack, unstack, sync, fold, onView, keyboard,
   };
 })();

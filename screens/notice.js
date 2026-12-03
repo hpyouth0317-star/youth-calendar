@@ -2,7 +2,7 @@
 // 알림 창(설계서 9절, 시안 M-home `.notif` · M-wide). 종(.bell-b)을 누르면 단추 아래로 스프링으로 열린다.
 // 목록은 logic.js의 notices가 고른다(내가 바꾼 일은 빠진다). 사람 알림은 그 사람 동그라미, 디데이·기한은 틴트 동그라미에 시계.
 // 읽음은 기기마다: 창을 닫거나 "모두 읽음"을 누른 때를 yc.noticeSeen에 적고, 그 뒤의 것만 읽지 않음이다.
-// 읽지 않은 것이 있으면 종에 붉은 점. 홈에서 앱을 켰을 때 한 번 종이 떨린다(시작 화면이 떠 있으면 끝난 뒤에).
+// 읽지 않은 것이 있으면 종에 붉은 점. 홈에서 앱을 켰을 때 한 번 종이 떨리고 알림음이 난다(시작 화면이 떠 있으면 끝난 뒤에).
 
 (() => {
   const KEY = 'yc.noticeSeen';
@@ -22,8 +22,10 @@
     }
   }
 
-  function ring() {
-    if (home.classList.contains('pre')) return setTimeout(ring, 500); // 시작 화면이 걷힌 뒤에
+  // snd: 알림음 이름(soundFor가 고른 notice·dday). 종이 떨리기 시작하는 때(.ring의 지연 700ms)에 맞춰 한 번 튼다. 소리 켜기가 꺼져 있으면 Ui.sound가 아무것도 안 한다.
+  function ring(snd) {
+    if (home.classList.contains('pre')) return setTimeout(ring, 500, snd); // 시작 화면이 걷힌 뒤에
+    if (snd) setTimeout(Ui.sound, 700, snd);
     for (const s of document.querySelectorAll('.bell-b .bell-ic')) { s.classList.remove('ring'); void s.getBoundingClientRect(); s.classList.add('ring'); }
   }
 
@@ -61,6 +63,6 @@
   Ui.watch(d => {
     const n = read(d);
     badge(n.count);
-    if (!rung && n.count && Ui.current() === 'home') { rung = true; ring(); }
+    if (!rung && n.count && Ui.current() === 'home') { rung = true; ring(soundFor(n.unread)); }
   });
 })();
