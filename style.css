@@ -985,14 +985,13 @@ html,body{overscroll-behavior:none}
 
 /* ⑥-14 회의 상세 (P14). 출처는 M-meeting의 마지막에 이기는 값(인라인 style은 클래스로). 판·위 막대·머리·할 일 줄·더하기 줄·지우기 단추는
    행사 상세(⑥-11 .evp …)를 그대로 입고, 다른 것만 여기에 둔다: 디데이 숫자 없이 이름이 위 막대 바로 아래(8), 접는 묶음 사이 20,
-   묶음 안 판은 머리에 붙여(4), 사안 줄(.isw: 두 줄까지·결론 한 줄·결론 적기 칸·할 일로 만듦 표시), 회의록 줄(.mlink).
+   묶음 안 판은 머리에 붙여(4), 사안 줄(.isw: 두 줄까지·결론 한 줄·결론 적기 칸·할 일로 만듦 표시).
    사안 줄을 밀면 [할 일로 만들기 104 | 지우기 76] = 180(ui.js li._open) */
 .mtp-t{margin-top:0}
 .mtp-dd{color:var(--ink);font-weight:650}
 .evp-s.mt-s{margin-top:20px}
 .mt-s .evp-lw{margin-top:4px}
 .mt-s .fh strong{color:var(--ink);font-weight:650}
-.mtp-bar{margin:4px 0 12px}
 .h2l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sw.isw{max-height:240px}
 .act.mk{width:104px;background:var(--acc);color:#FFFFFF}
@@ -1010,11 +1009,7 @@ html,body{overscroll-behavior:none}
 /* 빠른 찾기에서 고른 사안: 잠깐 틴트로 짚어 준다(색만 바뀐다) */
 .sw.pick .front{animation:pick 1600ms ease}
 @keyframes pick{from,40%{background:var(--tint)}}
-.mlink{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border:0;border-radius:var(--r-panel);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-.mlk-l{flex:1 1 auto;font-size:16px;font-weight:550}
-.mlk-s{font-size:13px;color:var(--ink2)}
 @media (min-width:640px) and (hover:hover){
-.mlink:hover{background:rgba(255,255,255,.7)}
 /* 마우스를 올리면 나타나는 수정·지우기 줄의 빈 곳(왼쪽 흐림 띠·틈)은 누름을 아래 카드·줄로 흘려보낸다.
    좁은 카드(768의 행사·회의 카드)는 가운데를 눌러도 띠에 막혀 열리지 않았다 */
 .acts{pointer-events:none}
@@ -1267,7 +1262,6 @@ html,body{overscroll-behavior:none}
 .card.hot{background:var(--tint-solid)}
 .todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
-.mlink:hover{background:#FFFFFF}
 .mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .mcw:hover{background:#FFFFFF}
 .mwait:hover{background:#FFFFFF}
@@ -1284,7 +1278,6 @@ html,body{overscroll-behavior:none}
 .card.hot{background:var(--tint-solid)}
 .todos .acts,.csw .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .hm:hover{background:#FFFFFF}
-.mlink:hover{background:#FFFFFF}
 .mlist .acts{background:linear-gradient(90deg,rgba(255,255,255,0),#FFFFFF 32px)}
 .mcw:hover{background:#FFFFFF}
 .mwait:hover{background:#FFFFFF}

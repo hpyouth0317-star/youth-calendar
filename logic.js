@@ -540,19 +540,6 @@ function minuteSeq(data) {
   return minuteRows(alive(data), true);
 }
 
-// 회의 상세의 회의록 줄(설계서 7절 ⑧). 이 회의의 회의록이 있으면 view, 없고 회의 날짜가 오늘이거나 지났으면 write,
-// 아직 열리지 않은 회의(날짜가 앞이거나 미정)면 가장 최근 회의록으로 last, 그것도 없으면 null.
-// { kind, row?, mt? } — row·mt는 열 회의록과 그 회의.
-function minuteLink(data, meetingId, today) {
-  const d = alive(data), m = d.일정.find(r => r.id === meetingId);
-  if (!m) return null;
-  const own = d.회의록.find(r => r.회의id === m.id);
-  if (own) return { kind: 'view', row: own, mt: m };
-  if (m.날짜 && m.날짜 <= today) return { kind: 'write' };
-  const last = minuteRows(d).find(x => x.mt.날짜 && x.mt.날짜 <= today);
-  return last ? { kind: 'last', row: last.row, mt: last.mt } : null;
-}
-
 // 새 회의록을 붙일 회의(설계서 5절 "맞는 회의가 없으면 회의 한 줄을 함께 만든다"). 날짜가 같고 이름이 같은(앞뒤·겹친 빈칸만 정리) 회의 가운데
 // 아직 회의록이 없는 것의 id, 없으면 ''. 회의록이 이미 있는 회의에는 붙이지 않는다(남이 쓴 본문을 덮지 않게).
 function minuteMeeting(data, date, name) {
@@ -810,6 +797,6 @@ if (typeof module !== 'undefined') {
     pastEvents, pastMeetings, moveDue, importFromEvent, openIssues, newId,
     notices, soundFor, timeAgo, searchMinutes, relatedMinutes, pickVerse, verseOf,
     addMonth, fmtMonth, monthCells, pickRange, pickLabel, toHm, fromHm, linkOptions,
-    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteLink, minuteMeeting, meetingDone, awaitingMinutes, paras, firstLine, fmtFull,
+    markParts, excerpt, searchAll, kindCounts, pickKind, minuteSeq, minuteMeeting, meetingDone, awaitingMinutes, paras, firstLine, fmtFull,
   };
 }
