@@ -73,7 +73,7 @@
 
   $('pf-bye').addEventListener('click', () => {
     Api.flush(); // 되돌리기를 기다리던 저장은 열쇠를 지우기 전에 보낸다
-    for (const k of ['yc.device', 'yc.cache', 'yc.noticeSeen', 'yc.splashDay']) Api.store.set(k, null); // yc.deploy(링크)·yc.sound(이 기기 설정)는 둔다
+    for (const k of ['yc.device', 'yc.cache', 'yc.noticeSeen', 'yc.noticeCleared', 'yc.splashDay']) Api.store.set(k, null); // yc.deploy(링크)·yc.sound(이 기기 설정)는 둔다
     Api.data = null;
     Ui.go('enter', null, true);
   });
